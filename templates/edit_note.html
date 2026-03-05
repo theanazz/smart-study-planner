@@ -1,0 +1,198 @@
+{% extends "dashboard_base.html" %}
+{% set active_page = "notes" %}
+{% set student_level = student.level %}
+{% set streak_count = student.streak %}
+{% block title %}Edit Note{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px; display:flex; justify-content:space-between; align-items:flex-end;">
+    <div>
+        <h1 class="section-title" style="font-size:22px;">✏️ Note Viewer/Editor</h1>
+        <p class="section-sub">{{ note.title }}</p>
+    </div>
+    <!-- Toggle View/Edit -->
+    <div
+        style="background:var(--input-bg); border-radius:8px; padding:4px; display:inline-flex; border:1px solid var(--card-border);">
+        <button type="button" id="btnPreview" class="btn"
+            style="padding:6px 16px; background:var(--card); font-size:13px; font-weight:600; box-shadow:0 2px 4px rgba(0,0,0,0.05); color:var(--text-primary);"
+            onclick="switchTab('preview')">Preview</button>
+        <button type="button" id="btnEdit" class="btn"
+            style="padding:6px 16px; background:transparent; border:none; color:var(--text-muted); font-size:13px; font-weight:600;"
+            onclick="switchTab('edit')">Edit Source</button>
+    </div>
+</div>
+<div style="max-width:800px;">
+    <div class="card" style="padding:24px;">
+        <!-- Preview Mode -->
+        <div id="previewMode">
+            <h2 style="font-size:24px; font-weight:700; color:var(--text-primary); margin-bottom:16px;">{{ note.title }}
+            </h2>
+            <div id="markdown-content" class="note-content"
+                style="font-size:15px; line-height:1.7; color:var(--text-secondary); padding-bottom:24px;">
+                {{ note.content | safe }}
+            </div>
+            <a href="/notes" class="btn btn-outline" style="padding:11px 20px;">Back to Notes</a>
+        </div>
+
+        <!-- Edit Mode -->
+        <form id="editMode" method="POST" style="display:none;">
+            <div style="margin-bottom:14px;">
+                <label class="label">Title</label>
+                <input type="text" name="title" class="input" value="{{ note.title }}"
+                    style="font-size:16px; font-weight:600;">
+            </div>
+            <div style="margin-bottom:18px;">
+                <label class="label">Content (Markdown supported)</label>
+                <textarea id="sourceTextarea" name="content" class="input" rows="20"
+                    style="font-family:monospace; font-size:13px; resize:vertical; line-height:1.6;">{{ note.content }}</textarea>
+            </div>
+            <div style="display:flex; gap:12px;">
+                <button type="submit" class="btn btn-primary" style="padding:11px 28px;">Save Changes</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Include Marked.js to parse Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Include MathJax to render Math -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        // Configure MathJax for inline $ signs
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+
+        // Render markdown immediately
+        const contentDiv = document.getElementById('markdown-content');
+        const rawMarkdown = document.getElementById('sourceTextarea').value;
+        contentDiv.innerHTML = marked.parse(rawMarkdown);
+
+        // Tab switching logic
+        function switchTab(tab) {
+            const previewMode = document.getElementById('previewMode');
+            const editMode = document.getElementById('editMode');
+            const btnPreview = document.getElementById('btnPreview');
+            const btnEdit = document.getElementById('btnEdit');
+
+            if (tab === 'preview') {
+                previewMode.style.display = 'block';
+                editMode.style.display = 'none';
+                btnPreview.style.background = 'var(--card)';
+                btnPreview.style.color = 'var(--text-primary)';
+                btnPreview.style.boxShadow = '0 2px 4px rgba(0,0,0,0.05)';
+                btnEdit.style.background = 'transparent';
+                btnEdit.style.color = 'var(--text-muted)';
+                btnEdit.style.boxShadow = 'none';
+
+                // Re-render markdown when switching back to preview
+                const currentMd = document.getElementById('sourceTextarea').value;
+                contentDiv.innerHTML = marked.parse(currentMd);
+                // Wrap tables for responsive scrolling
+                contentDiv.querySelectorAll('table').forEach(table => {
+                    const wrapper = document.createElement('div');
+                    wrapper.style.overflowX = 'auto';
+                    wrapper.style.marginBottom = '1.5em';
+                    table.parentNode.insertBefore(wrapper, table);
+                    wrapper.appendChild(table);
+                });
+                // Trigger MathJax re-render
+                if (window.MathJax) {
+                    MathJax.typesetPromise([contentDiv]).catch((err) => console.log('MathJax error:', err.message));
+                }
+            } else {
+                previewMode.style.display = 'none';
+                editMode.style.display = 'block';
+                btnEdit.style.background = 'var(--card)';
+                btnEdit.style.color = 'var(--text-primary)';
+                btnEdit.style.boxShadow = '0 2px 4px rgba(0,0,0,0.05)';
+                btnPreview.style.background = 'transparent';
+                btnPreview.style.color = 'var(--text-muted)';
+                btnPreview.style.boxShadow = 'none';
+            }
+        }
+
+        // Initial table wrap on load
+        document.addEventListener('DOMContentLoaded', () => {
+            contentDiv.querySelectorAll('table').forEach(table => {
+                const wrapper = document.createElement('div');
+                wrapper.style.overflowX = 'auto';
+                wrapper.style.marginBottom = '1.5em';
+                table.parentNode.insertBefore(wrapper, table);
+                wrapper.appendChild(table);
+            });
+        });
+
+    </script>
+    <style>
+        /* Markdown rendering styles */
+        .note-content h1,
+        .note-content h2,
+        .note-content h3 {
+            color: var(--text-primary);
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+            font-weight: 700;
+        }
+
+        .note-content h1 {
+            font-size: 1.5em;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 0.3em;
+        }
+
+        .note-content h2 {
+            font-size: 1.3em;
+        }
+
+        .note-content p {
+            margin-bottom: 1em;
+        }
+
+        .note-content ul,
+        .note-content ol {
+            margin-left: 1.5em;
+            margin-bottom: 1em;
+        }
+
+        .note-content li {
+            margin-bottom: 0.25em;
+        }
+
+        .note-content strong {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .note-content em {
+            font-style: italic;
+        }
+
+        .note-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 0;
+            /* Wrapped by div */
+            min-width: 600px;
+            /* Ensure table doesn't squish too much */
+        }
+
+        .note-content th,
+        .note-content td {
+            padding: 8px 12px;
+            border: 1px solid var(--card-border);
+            text-align: left;
+            word-break: normal;
+        }
+
+        .note-content th {
+            background: var(--bg3);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+    </style>
+</div>
+{% endblock %}

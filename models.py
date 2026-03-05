@@ -1,0 +1,215 @@
+"""
+Database models and schema for Smart Study Planner
+"""
+import sqlite3
+
+DATABASE = 'database.db'
+
+def get_db():
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+def init_db():
+    conn = get_db()
+    c = conn.cursor()
+
+    c.execute('''CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'student',
+        profile_photo TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS students (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER UNIQUE NOT NULL,
+        class_name TEXT,
+        board TEXT,
+        target_exam TEXT,
+        daily_hours INTEGER DEFAULT 4,
+        xp INTEGER DEFAULT 0,
+        level INTEGER DEFAULT 1,
+        streak INTEGER DEFAULT 0,
+        last_study_date TEXT,
+        invite_code TEXT UNIQUE,
+        FOREIGN KEY (user_id) REFERENCES users(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS parents (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER UNIQUE NOT NULL,
+        student_id INTEGER,
+        FOREIGN KEY (user_id) REFERENCES users(id),
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS subjects (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        is_weak INTEGER DEFAULT 0,
+        color TEXT DEFAULT '#6366F1',
+        total_chapters INTEGER DEFAULT 0,
+        completed_chapters INTEGER DEFAULT 0,
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS chapters (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        subject_id INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        difficulty TEXT DEFAULT 'medium',
+        is_completed INTEGER DEFAULT 0,
+        completion_percent INTEGER DEFAULT 0,
+        FOREIGN KEY (subject_id) REFERENCES subjects(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        subject_id INTEGER,
+        chapter_id INTEGER,
+        title TEXT NOT NULL,
+        description TEXT,
+        task_type TEXT DEFAULT 'study',
+        scheduled_date TEXT NOT NULL,
+        duration_minutes INTEGER DEFAULT 60,
+        is_completed INTEGER DEFAULT 0,
+        completed_at TIMESTAMP,
+        xp_reward INTEGER DEFAULT 10,
+        priority TEXT DEFAULT 'medium',
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS revision_tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        chapter_id INTEGER NOT NULL,
+        revision_number INTEGER DEFAULT 1,
+        scheduled_date TEXT NOT NULL,
+        is_completed INTEGER DEFAULT 0,
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS quizzes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        subject_id INTEGER,
+        title TEXT NOT NULL,
+        quiz_type TEXT DEFAULT 'mcq',
+        total_questions INTEGER DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        quiz_id INTEGER NOT NULL,
+        question_text TEXT NOT NULL,
+        option_a TEXT,
+        option_b TEXT,
+        option_c TEXT,
+        option_d TEXT,
+        correct_answer TEXT NOT NULL,
+        explanation TEXT,
+        FOREIGN KEY (quiz_id) REFERENCES quizzes(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS quiz_attempts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        quiz_id INTEGER NOT NULL,
+        student_id INTEGER NOT NULL,
+        score INTEGER DEFAULT 0,
+        total INTEGER DEFAULT 0,
+        percentage REAL DEFAULT 0,
+        attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (quiz_id) REFERENCES quizzes(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        subject_id INTEGER,
+        title TEXT NOT NULL,
+        content TEXT,
+        note_type TEXT DEFAULT 'short',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS study_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        subject_id INTEGER,
+        duration_minutes INTEGER NOT NULL,
+        session_type TEXT DEFAULT 'pomodoro',
+        focus_score INTEGER DEFAULT 100,
+        session_date TEXT NOT NULL,
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS xp_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        xp_gained INTEGER NOT NULL,
+        reason TEXT,
+        logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS badges (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        badge_name TEXT NOT NULL,
+        badge_icon TEXT DEFAULT '🏆',
+        earned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS weekly_reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        week_start TEXT NOT NULL,
+        week_end TEXT NOT NULL,
+        completed_tasks INTEGER DEFAULT 0,
+        missed_tasks INTEGER DEFAULT 0,
+        total_hours REAL DEFAULT 0,
+        xp_earned INTEGER DEFAULT 0,
+        report_data TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS friend_requests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sender_id INTEGER NOT NULL,
+        receiver_id INTEGER NOT NULL,
+        status TEXT DEFAULT 'pending',
+        sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS friends (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        friend_id INTEGER NOT NULL,
+        since TIMESTAMP DEFAULT CURRENT_TIMESTAMP)''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS study_groups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        created_by INTEGER NOT NULL,
+        description TEXT,
+        group_streak INTEGER DEFAULT 0,
+        invite_code TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS group_members (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        group_id INTEGER NOT NULL,
+        student_id INTEGER NOT NULL,
+        joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)''')
+
+    c.execute('''CREATE TABLE IF NOT EXISTS resources (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        subject_id INTEGER,
+        title TEXT NOT NULL,
+        resource_type TEXT DEFAULT 'link',
+        url TEXT,
+        filename TEXT,
+        description TEXT,
+        uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (student_id) REFERENCES students(id))''')
+
+    conn.commit()
+    conn.close()

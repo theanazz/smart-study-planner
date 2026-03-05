@@ -1,0 +1,417 @@
+{% extends "dashboard_base.html" %}
+{% set active_page = "dashboard" %}
+{% set student_level = student.level %}
+{% set streak_count = student.streak %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Row -->
+<div
+    style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h1 class="welcome-title">Welcome back, {{ session.name }}! 👋</h1>
+        <p class="welcome-sub">
+            You have {{ today_tasks|length }} task{{ 's' if today_tasks|length != 1 else '' }} scheduled for today.
+            Let's make it count.
+        </p>
+    </div>
+    <a href="/focus" class="btn btn-start">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <polygon points="5 3 19 12 5 21 5 3" />
+        </svg>
+        Start Study Session
+    </a>
+</div>
+
+<!-- STAT CARDS — 4 across, exactly like screenshot -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+
+    <!-- Total XP -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(99,102,241,0.15);">⭐</div>
+        <div>
+            <div class="stat-label">Total XP</div>
+            <div class="stat-value">{{ student.xp }}</div>
+        </div>
+    </div>
+
+    <!-- Tasks Completed -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(34,197,94,0.15); color:#22c55e;">
+            <svg width="24" height="24" fill="none" class="stroke-current" stroke-width="2.5" stroke-linecap="round"
+                stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M20 6L9 17l-5-5" />
+            </svg>
+        </div>
+        <div>
+            <div class="stat-label">Tasks Completed</div>
+            <div class="stat-value">{{ done_tasks }}</div>
+        </div>
+    </div>
+
+    <!-- Study Hours -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(249,115,22,0.15);">⏱</div>
+        <div>
+            <div class="stat-label">Study Hours</div>
+            <div class="stat-value">{{ analytics.study_hours_data | sum | round(1) }}h</div>
+        </div>
+    </div>
+
+    <!-- Next Level -->
+    <div class="stat-card" style="flex-direction:column; align-items:flex-start; gap:8px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <div class="stat-icon" style="background:rgba(168,85,247,0.15);">🎯</div>
+            <div>
+                <div class="stat-label">Next Level</div>
+                <div class="stat-value">Lvl {{ student.level + 1 }}</div>
+            </div>
+        </div>
+        <div style="width:100%;">
+            <div class="level-bar">
+                <div class="level-bar-fill" style="width:{{ student.xp % 100 }}%;"></div>
+            </div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">{{ student.xp % 100 }}/100 XP</div>
+        </div>
+    </div>
+</div>
+
+<!-- MAIN GRID: Left (Today's Plan) + Right (Sidebar) -->
+<div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 items-start">
+
+    <!-- LEFT COLUMN -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+
+        <!-- Today's Plan -->
+        <div class="card" style="padding:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h2 style="font-size:15px; font-weight:700; color:var(--text-primary);">Today's Plan</h2>
+                <a href="/planner" class="text-link">View Calendar</a>
+            </div>
+
+            {% if today_tasks %}
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                {% for task in today_tasks %}
+                <div class="task-row">
+                    <div class="task-dot" style="background:{{ task.color or '#6366f1' }};"></div>
+                    <div style="flex:1; min-width:0;">
+                        <div
+                            style="font-size:13.5px; font-weight:600; color:{% if task.is_completed %}var(--text-muted){% else %}var(--text-primary){% endif %}; {% if task.is_completed %}text-decoration:line-through;{% endif %}">
+                            {{ task.title }}
+                        </div>
+                        <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
+                            {{ task.subject_name or 'General' }} · {{ task.duration_minutes }}min · +{{ task.xp_reward
+                            }} XP
+                        </div>
+                    </div>
+                    <span
+                        class="badge {% if task.priority=='high' %}tag-red{% elif task.priority=='medium' %}tag-yellow{% else %}tag-green{% endif %}">
+                        {{ task.priority }}
+                    </span>
+                    {% if not task.is_completed %}
+                    <form method="POST" action="/task/complete/{{ task.id }}" style="margin:0;"
+                        onsubmit="handleTaskAction(event, this)">
+                        <button type="submit" class="btn btn-sm btn-green"
+                            style="padding:6px; display:flex; align-items:center; justify-content:center;"
+                            title="Mark as Done">
+                            <svg width="15" height="15" fill="none" class="stroke-current" stroke-width="3"
+                                stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                <path d="M20 6L9 17l-5-5" />
+                            </svg>
+                        </button>
+                    </form>
+                    {% else %}
+                    <div style="color:var(--green); display:flex; align-items:center; justify-content:center;">
+                        <svg width="22" height="22" fill="none" class="stroke-current" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <path d="M20 6L9 17l-5-5" />
+                        </svg>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">☕</div>
+                <div style="font-size:13.5px; font-weight:500; color:var(--text-secondary);">No tasks for today. Want to
+                    plan ahead?</div>
+                <a href="#" onclick="openModal('planModal')" class="text-link" style="margin-top:4px;">Generate Study
+                    Plan</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Weekly Study Hours Chart -->
+        <div class="card" style="padding:20px;">
+            <h2 style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:16px;">
+                Weekly Study Hours
+            </h2>
+            <div style="height:180px;">
+                <canvas id="studyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Subjects Progress -->
+        {% if subjects %}
+        <div class="card" style="padding:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h2 style="font-size:15px; font-weight:700; color:var(--text-primary);">Subject Progress</h2>
+                <a href="/subjects" class="text-link">Manage →</a>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:14px;">
+                {% for s in subjects %}
+                <div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div style="width:10px; height:10px; border-radius:50%; background:{{ s.color }};"></div>
+                            <span style="font-size:13px; font-weight:600; color:var(--text-primary);">{{ s.name
+                                }}</span>
+                            {% if s.is_weak %}<span class="badge tag-orange" style="font-size:10px;">Weak</span>{% endif
+                            %}
+                        </div>
+                        <span style="font-size:12px; color:var(--text-muted);">{{ s.completed_chapters }}/{{
+                            s.total_chapters }}</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill"
+                            style="width:{{ (s.completed_chapters/s.total_chapters*100)|int if s.total_chapters else 0 }}%; background:{{ s.color }};">
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+
+        <!-- Upcoming Exam -->
+        <div class="exam-card">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                <span style="font-size:16px; display:inline-flex; align-items:center; justify-content:center;">🚨</span>
+                <span style="font-weight:700; font-size:14px; color:var(--text-primary);">Upcoming Exam</span>
+            </div>
+            {% if upcoming_exams %}
+            {% set exam = upcoming_exams[0] %}
+            <div style="font-weight:700; color:var(--text-primary); font-size:15px;">{{ exam.title }}</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">📅 {{ exam.scheduled_date }}</div>
+            {% else %}
+            <div style="font-size:13px; color:var(--text-secondary); margin-bottom:8px;">No exam set yet.</div>
+            <a href="/planner" class="text-link">Set in Planner</a>
+            {% endif %}
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="card" style="padding:18px;">
+            <h2 style="font-size:14px; font-weight:700; color:var(--text-primary); margin-bottom:14px;">📊 Quick Stats
+            </h2>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span
+                        style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:8px;">
+                        <span
+                            style="width:24px; display:inline-flex; justify-content:center; align-items:center; font-size:16px;">🔥</span>
+                        Current Streak
+                    </span>
+                    <span style="font-weight:700; color:var(--yellow); font-size:13px;">{{ student.streak }} days</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span
+                        style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:8px;">
+                        <span
+                            style="width:24px; display:inline-flex; justify-content:center; align-items:center; font-size:16px;">⚡</span>
+                        Total XP
+                    </span>
+                    <span style="font-weight:700; color:var(--accent); font-size:13px;">{{ student.xp }} XP</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span
+                        style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:8px;">
+                        <span
+                            style="width:24px; display:inline-flex; justify-content:center; align-items:center; font-size:16px;">🎮</span>
+                        Level
+                    </span>
+                    <span style="font-weight:700; color:var(--purple); font-size:13px;">Level {{ student.level }}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span
+                        style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:8px;">
+                        <span
+                            style="width:24px; display:inline-flex; justify-content:center; align-items:center; color:var(--text-secondary);">
+                            <svg width="18" height="18" fill="none" class="stroke-current" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                            </svg>
+                        </span>
+                        Subjects
+                    </span>
+                    <span style="font-weight:700; color:var(--green); font-size:13px;">{{ subjects|length }}</span>
+                </div>
+                <div class="divider" style="margin:4px 0;"></div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span
+                        style="font-size:12.5px; color:var(--text-secondary); display:flex; align-items:center; gap:6px;">
+                        <svg width="15" height="15" fill="none" style="color:var(--green);" class="stroke-current"
+                            stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <path d="M20 6L9 17l-5-5" />
+                        </svg>
+                        This Week
+                    </span>
+                    <span style="font-weight:700; color:var(--text-primary); font-size:13px;">{{ done_tasks }}/{{
+                        total_tasks }} tasks</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width:{{ progress }}%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Badges -->
+        <div class="card" style="padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h2 style="font-size:14px; font-weight:700; color:var(--text-primary);">🏅 Recent Badges</h2>
+                <a href="/analytics" class="text-link" style="font-size:12px;">All →</a>
+            </div>
+            {% if badges %}
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                {% for b in badges %}
+                <div
+                    style="display:flex; align-items:center; gap:5px; padding:5px 10px; border-radius:99px; background:var(--bg3); border:1px solid var(--card-border); font-size:11.5px; font-weight:600; color:var(--text-secondary);">
+                    {{ b.badge_icon }} {{ b.badge_name }}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div style="text-align:center; padding:16px 0; color:var(--text-muted); font-size:12.5px;">
+                Complete tasks to earn badges! 🏆
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Invite Code -->
+        <div class="card"
+            style="padding:16px; background:linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.08)); border-color:rgba(99,102,241,0.25);">
+            <div
+                style="font-size:11px; font-weight:700; color:var(--accent); margin-bottom:6px; letter-spacing:0.05em; text-transform:uppercase;">
+                🔗 Your Invite Code</div>
+            <div
+                style="font-family:'Outfit',sans-serif; font-size:22px; font-weight:800; color:var(--text-primary); letter-spacing:0.15em;">
+                {{ student.invite_code }}</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Share with your parent to link
+                accounts</div>
+        </div>
+
+        <!-- Generate Plan CTA -->
+        <div class="card" style="padding:16px; border-color:rgba(99,102,241,0.2);">
+            <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">🤖 Need a Study
+                Plan?</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;">Let AI create your
+                personalized schedule in seconds</div>
+            <button onclick="openModal('planModal')" class="btn btn-primary"
+                style="width:100%; justify-content:center;">
+                Generate Plan
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Generate Plan Modal -->
+<div id="planModal" class="modal">
+    <div class="modal-box">
+        <h2 style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:18px;">🤖 Generate Smart
+            Study Plan</h2>
+        <form method="POST" action="/generate-plan">
+            <div style="margin-bottom:14px;">
+                <label class="label">Exam Date</label>
+                <input type="date" name="exam_date" class="input" required>
+            </div>
+            <div style="margin-bottom:14px;">
+                <label class="label">Daily Available Hours</label>
+                <select name="daily_hours" class="input">
+                    {% for h in [2,3,4,5,6,8] %}<option value="{{ h }}" {% if h==4 %}selected{% endif %}>{{ h }}
+                        hours/day</option>{% endfor %}
+                </select>
+            </div>
+            <div style="margin-bottom:18px;">
+                <label class="label">Weak Subjects (get extra time)</label>
+                {% for s in subjects %}
+                <label
+                    style="display:flex; align-items:center; gap:8px; padding:8px; border-radius:8px; cursor:pointer; transition:background 0.15s;"
+                    onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='transparent'">
+                    <input type="checkbox" name="weak_subjects" value="{{ s.name }}"
+                        style="accent-color:var(--accent);">
+                    <span style="font-size:13px; color:var(--text-primary);">{{ s.name }}</span>
+                </label>
+                {% endfor %}
+                {% if not subjects %}
+                <p style="font-size:12.5px; color:var(--text-muted);">No subjects yet. <a href="/subjects"
+                        class="text-link">Add subjects first →</a></p>
+                {% endif %}
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Generate
+                    Plan</button>
+                <button type="button" onclick="closeModal('planModal')" class="btn btn-outline"
+                    style="flex:1; justify-content:center;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.chartInstances = window.chartInstances || [];
+    const ctx = document.getElementById('studyChart').getContext('2d');
+
+    function getChartColors() {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        return {
+            grid: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)',
+            tick: isDark ? '#4d5e7a' : '#8b9cbf'
+        };
+    }
+
+    const colors = getChartColors();
+    const chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ analytics.study_hours_labels | tojson }},
+    datasets: [{
+        data: {{ analytics.study_hours_data | tojson }},
+        backgroundColor: (ctx) => {
+            const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 200);
+            g.addColorStop(0, 'rgba(99,102,241,0.8)');
+            g.addColorStop(1, 'rgba(139,92,246,0.2)');
+            return g;
+        },
+        borderColor: '#6366f1',
+        borderWidth: 1.5,
+        borderRadius: 8,
+        borderSkipped: false,
+        hoverBackgroundColor: 'rgba(99,102,241,1)'
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+            plugins: {
+            legend: { display: false }, tooltip: {
+                backgroundColor: '#1a2540',
+                    titleColor: '#f0f4ff', bodyColor: '#8b9cbf',
+                        borderColor: 'rgba(99,102,241,0.3)', borderWidth: 1,
+                            padding: 10, cornerRadius: 10,
+                                callbacks: { label: ctx => ` ${ctx.raw}h studied` }
+            }
+        },
+        scales: {
+            x: { grid: { color: colors.grid, drawBorder: false }, ticks: { color: colors.tick, font: { size: 11, family: "'Inter'" } } },
+            y: { grid: { color: colors.grid, drawBorder: false }, ticks: { color: colors.tick, font: { size: 11, family: "'Inter'" }, callback: v => v + 'h' }, beginAtZero: true }
+        }
+    }
+});
+    window.chartInstances.push(chart);
+</script>
+{% endblock %}

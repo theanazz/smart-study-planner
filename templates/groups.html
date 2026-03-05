@@ -1,0 +1,193 @@
+{% extends "dashboard_base.html" %}
+{% set active_page = "groups" %}
+{% set student_level = student.level %}
+{% set streak_count = student.streak %}
+{% block title %}Study Groups{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+    <div>
+        <h1 class="section-title">👥 Study Groups & Friends</h1>
+        <p class="section-sub">Collaborate, compete, and stay motivated together</p>
+    </div>
+    <div class="flex flex-wrap gap-2 md:gap-3 w-full md:w-auto">
+        <button onclick="openModal('friendModal')"
+            class="btn btn-outline flex-1 md:flex-none justify-center whitespace-nowrap text-xs md:text-sm px-3 md:px-4 py-2">+
+            Add Friend</button>
+        <button onclick="openModal('joinGroupModal')"
+            class="btn btn-outline flex-1 md:flex-none justify-center whitespace-nowrap text-xs md:text-sm px-3 md:px-4 py-2">Join
+            by Code</button>
+        <button onclick="openModal('groupModal')"
+            class="btn btn-primary w-full md:w-auto justify-center whitespace-nowrap text-xs md:text-sm px-3 md:px-4 py-2 mt-1 md:mt-0">Create
+            Group</button>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
+    <div class="flex flex-col gap-4 md:gap-5">
+        <div class="card p-4 md:p-5">
+            <h2 class="text-sm md:text-[15px] font-bold text-[var(--text-primary)] mb-3 md:mb-4">👫 Friends ({{
+                friends|length }})</h2>
+            {% if friends %}
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                {% for f in friends %}
+                <div class="flex items-center gap-3 p-2.5 md:p-3 bg-[var(--bg3)] rounded-xl">
+                    <div class="avatar text-[13px] shrink-0" style="width:36px; height:36px;">{{ f.name[0].upper() }}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-xs md:text-[13px] font-semibold text-[var(--text-primary)] truncate">{{ f.name
+                            }}</div>
+                        <div class="text-[10px] md:text-[11px] text-[var(--text-muted)] truncate">Level {{ f.level }} ·
+                            {{ f.xp }} XP · 🔥 {{ f.streak }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding:24px 0;">
+                <div class="empty-icon" style="font-size:24px;">👫</div>
+                <div style="font-size:12.5px; color:var(--text-secondary);">No friends yet</div>
+            </div>
+            {% endif %}
+        </div>
+        {% if pending_requests %}
+        <div class="card p-4 md:p-5">
+            <h2 class="text-sm md:text-[15px] font-bold text-[var(--text-primary)] mb-3 md:mb-4">🔔 Requests ({{
+                pending_requests|length }})</h2>
+            <div class="flex flex-col gap-2">
+                {% for req in pending_requests %}
+                <div class="flex items-center gap-3 p-2.5 md:p-3 bg-[var(--bg3)] rounded-xl">
+                    <div class="avatar text-[13px] shrink-0 text-white"
+                        style="width:36px; height:36px; background:linear-gradient(135deg,#8b5cf6,#6366f1);">{{
+                        req.sender_name[0].upper() }}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-xs md:text-[13px] font-semibold text-[var(--text-primary)] truncate">{{
+                            req.sender_name }}
+                        </div>
+                    </div>
+                    <form method="POST" action="/friends/accept/{{ req.id }}" class="inline shrink-0"><button
+                            type="submit" class="btn btn-sm btn-green px-3 py-1.5 text-xs">Accept</button></form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card p-4 md:p-5">
+        <h2 class="text-sm md:text-[15px] font-bold text-[var(--text-primary)] mb-3 md:mb-4 flex items-center gap-2">
+            <svg width="20" height="20" fill="none" class="stroke-current" stroke="var(--accent)" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+            </svg>
+            Study Groups
+        </h2>
+        {% if my_groups %}
+        <div class="flex flex-col gap-2.5">
+            {% for g in my_groups %}
+            <div onclick="window.location.href='/group/{{ g.id }}'"
+                class="p-3.5 md:p-4 bg-[var(--bg3)] rounded-xl border border-[var(--card-border)] cursor-pointer transition-all duration-200 hover:border-[var(--accent)] hover:-translate-y-0.5">
+                <div
+                    class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-0 mb-1.5 md:mb-1">
+                    <h3
+                        class="text-[13px] md:text-[14px] font-bold text-[var(--text-primary)] truncate w-full sm:w-auto pr-2">
+                        {{ g.name }}</h3>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        {% if g.invite_code %}
+                        <span
+                            class="badge bg-[var(--card)] border border-[var(--card-border)] text-[var(--text-secondary)] cursor-pointer text-[10px] md:text-xs py-0.5 md:py-1 px-2 md:px-2.5 shrink-0"
+                            onclick="event.stopPropagation(); navigator.clipboard.writeText('{{ g.invite_code }}'); alert('Invite code {{ g.invite_code }} copied!')">
+                            Code: {{ g.invite_code }} 📋
+                        </span>
+                        {% endif %}
+                        <span class="badge tag-purple text-[10px] md:text-xs py-0.5 md:py-1 px-2 md:px-2.5 shrink-0">{{
+                            g.member_count }} members</span>
+                    </div>
+                </div>
+                {% if g.description %}<p
+                    class="text-[11px] md:text-xs text-[var(--text-secondary)] mb-1 md:mb-1.5 line-clamp-2 md:line-clamp-none">
+                    {{
+                    g.description }}</p>{% endif %}
+                <div class="text-[10px] md:text-[11px] text-[var(--text-muted)]">By {{ g.creator_name }} · 🔥 {{
+                    g.group_streak }}
+                    streak</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:32px 0;">
+            <div class="empty-icon mx-auto mb-3"
+                style="width:64px; height:64px; background:rgba(99,102,241,0.1); border-radius:16px; display:flex; align-items:center; justify-content:center; color:var(--accent);">
+                <svg width="32" height="32" fill="none" class="stroke-current" stroke="currentColor" stroke-width="1.5"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                </svg>
+            </div>
+            <div style="font-size:12.5px; color:var(--text-secondary);">No groups yet</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div id="friendModal" class="modal">
+    <div class="modal-box">
+        <h2 style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:18px;">👫 Send Friend
+            Request</h2>
+        <form method="POST" action="/friends/send">
+            <div style="margin-bottom:18px;"><label class="label">Friend's Email</label><input type="email" name="email"
+                    class="input" placeholder="student@email.com" required></div>
+            <div style="display:flex; gap:10px;"><button type="submit" class="btn btn-primary"
+                    style="flex:1; justify-content:center;">Send</button><button type="button"
+                    onclick="closeModal('friendModal')" class="btn btn-outline"
+                    style="flex:1; justify-content:center;">Cancel</button></div>
+        </form>
+    </div>
+</div>
+
+<div id="groupModal" class="modal">
+    <div class="modal-box">
+        <h2
+            style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:18px; display:flex; align-items:center; gap:8px;">
+            <svg width="24" height="24" fill="none" class="stroke-current" stroke="var(--accent)" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+            </svg>
+            Create Study Group
+        </h2>
+        <form method="POST" action="/groups/create">
+            <div style="margin-bottom:14px;"><label class="label">Group Name</label><input type="text" name="name"
+                    class="input" placeholder="JEE Warriors 2025" required></div>
+            <div style="margin-bottom:18px;"><label class="label">Description</label><input type="text"
+                    name="description" class="input" placeholder="What's this group about?"></div>
+            <div style="display:flex; gap:10px;"><button type="submit" class="btn btn-primary"
+                    style="flex:1; justify-content:center;">Create</button><button type="button"
+                    onclick="closeModal('groupModal')" class="btn btn-outline"
+                    style="flex:1; justify-content:center;">Cancel</button></div>
+        </form>
+    </div>
+</div>
+
+<div id="joinGroupModal" class="modal">
+    <div class="modal-box">
+        <h2
+            style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:18px; display:flex; align-items:center; gap:8px;">
+            <svg width="24" height="24" fill="none" class="stroke-current" stroke="var(--accent)" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.646-6.374-1.766z" />
+            </svg>
+            Join Study Group
+        </h2>
+        <form method="POST" action="/groups/join">
+            <div style="margin-bottom:18px;"><label class="label">Group Invite Code</label><input type="text"
+                    name="invite_code" class="input" placeholder="Enter 6-character code" required></div>
+            <div style="display:flex; gap:10px;"><button type="submit" class="btn btn-primary"
+                    style="flex:1; justify-content:center;">Join Group</button><button type="button"
+                    onclick="closeModal('joinGroupModal')" class="btn btn-outline"
+                    style="flex:1; justify-content:center;">Cancel</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

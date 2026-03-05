@@ -1,0 +1,114 @@
+{% extends "dashboard_base.html" %}
+{% set active_page = "settings" %}
+{% set student_level = student.level if student else 1 %}
+{% set streak_count = 0 %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px;">
+    <h1 class="section-title" style="font-size:22px;">⚙️ Settings</h1>
+    <p class="section-sub">Manage your account and preferences</p>
+</div>
+<div style="max-width:560px;">
+    <div class="card" style="padding:24px;">
+        <form id="settingsForm" method="POST" enctype="multipart/form-data">
+            <div
+                style="display:flex; align-items:center; gap:14px; margin-bottom:24px; padding-bottom:20px; border-bottom:1px solid var(--card-border);">
+
+                {% if user.profile_photo %}
+                <img src="{{ user.profile_photo }}" alt="Profile Photo"
+                    style="width:60px; height:60px; border-radius:50%; object-fit:cover; border:2px solid var(--accent);">
+                {% else %}
+                <div class="avatar" style="width:52px; height:52px; font-size:20px; border-radius:14px;">{{
+                    user.name[0].upper() }}</div>
+                {% endif %}
+
+                <div style="flex:1;">
+                    <div style="font-size:16px; font-weight:700; color:var(--text-primary);">{{ user.name }}</div>
+                    <div style="font-size:12px; color:var(--text-muted);">{{ user.email }} · {{ user.role.title() }}
+                    </div>
+                </div>
+
+                <div>
+                    <label class="btn btn-outline"
+                        style="cursor:pointer; font-size:12px; padding:6px 12px; height:auto; min-height:0;">
+                        Upload Photo
+                        <input type="file" name="profile_photo" accept="image/*" style="display:none;"
+                            onchange="document.getElementById('settingsForm').submit();">
+                    </label>
+                </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+                <label class="label">Full Name</label>
+                <input type="text" name="name" class="input" value="{{ user.name }}">
+            </div>
+            <div style="margin-bottom:14px;">
+                <label class="label">Email</label>
+                <input type="email" class="input" value="{{ user.email }}" disabled
+                    style="opacity:0.5; cursor:not-allowed;">
+            </div>
+
+            {% if student %}
+            <div style="margin:20px 0; padding-top:16px; border-top:1px solid var(--card-border);">
+                <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:14px;">🎓 Student
+                    Profile</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div>
+                        <label class="label">Class</label>
+                        <input type="text" name="class_name" class="input" value="{{ student.class_name or '' }}"
+                            placeholder="e.g., Class 12">
+                    </div>
+                    <div>
+                        <label class="label">Board</label>
+                        <select name="board" class="input">
+                            <option value="">Select Board</option>
+                            {% for b in ['CBSE','ICSE','State Board','IB','Cambridge','Other'] %}
+                            <option value="{{ b }}" {% if student.board==b %}selected{% endif %}>{{ b }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">Target Exam</label>
+                        <input type="text" name="target_exam" class="input" value="{{ student.target_exam or '' }}"
+                            placeholder="e.g., JEE, NEET">
+                    </div>
+                    <div>
+                        <label class="label">Daily Study Hours</label>
+                        <select name="daily_hours" class="input">
+                            {% for h in [1,2,3,4,5,6,8,10] %}
+                            <option value="{{ h }}" {% if student.daily_hours==h %}selected{% endif %}>{{ h }} hours
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Invite Code -->
+            <div
+                style="margin-bottom:20px; padding:14px; border-radius:12px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.2);">
+                <div
+                    style="font-size:11px; font-weight:700; color:var(--accent); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.08em;">
+                    🔗 Parent Invite Code</div>
+                <div
+                    style="font-family:'Outfit',sans-serif; font-size:22px; font-weight:800; letter-spacing:0.18em; color:var(--text-primary);">
+                    {{ student.invite_code }}</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Share this code with your parent
+                </div>
+            </div>
+            {% endif %}
+
+            <div style="margin-bottom:18px; padding-top:16px; border-top:1px solid var(--card-border);">
+                <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:12px;">🔐 Change
+                    Password</div>
+                <input type="password" name="new_password" class="input"
+                    placeholder="Leave blank to keep current password">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;">Save
+                Settings</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

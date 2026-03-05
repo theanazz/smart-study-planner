@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Study Planner — Crack Exams with Smart Planning</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563EB;
+            --dark: #1E40AF;
+            --accent: #F97316;
+            --yellow: #FACC15;
+            --text: #0F172A;
+            --bg: #F8FAFC;
+            --card: #FFFFFF;
+            --border: #F3F4F6;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, var(--primary), #7C3AED);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, var(--primary), #7C3AED);
+        }
+
+        .float-shape {
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.15;
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .card-3d {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-3d:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 50px rgba(37, 99, 235, 0.15);
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg)
+            }
+
+            50% {
+                transform: translateY(-12px) rotate(2deg)
+            }
+        }
+
+        @keyframes spin-slow {
+            from {
+                transform: rotate(0deg)
+            }
+
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.6
+            }
+        }
+
+        @keyframes slide-up {
+            from {
+                opacity: 0;
+                transform: translateY(30px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .spin-slow {
+            animation: spin-slow 20s linear infinite;
+        }
+
+        .slide-up {
+            animation: slide-up 0.7s ease forwards;
+        }
+
+        .hero-img-wrapper {
+            position: relative;
+        }
+
+        .hero-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+            padding: 14px 18px;
+        }
+
+        .nav-link {
+            color: var(--text);
+            font-weight: 500;
+            font-size: 15px;
+            transition: color 0.2s, opacity 0.2s;
+        }
+
+        .nav-link:hover {
+            color: var(--primary) !important;
+            opacity: 0.8;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #7C3AED);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 15px;
+            transition: all 0.2s;
+            display: inline-block;
+            text-decoration: none;
+            font-family: 'Outfit', sans-serif;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-outline {
+            background: var(--card);
+            color: var(--primary);
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 15px;
+            border: 2px solid var(--primary);
+            transition: all 0.2s;
+            display: inline-block;
+            text-decoration: none;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .btn-outline:hover {
+            background: var(--border);
+            transform: translateY(-2px);
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .stat-number {
+            font-size: 42px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .partner-logo {
+            opacity: 0.4;
+            transition: opacity 0.2s;
+            font-weight: 700;
+            font-size: 20px;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .partner-logo:hover {
+            opacity: 0.8;
+        }
+
+        .section-tag {
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--primary);
+            padding: 6px 16px;
+            border-radius: 99px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 right-0 z-50 backdrop-blur-md"
+        style="background:var(--card); opacity: 0.95; border-bottom: 1px solid var(--border);">
+        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center">
+                <img src="/static/img/logo.png" alt="SmartStudy Logo" class="w-12 h-12 flex-shrink-0">
+                <span class="font-bold text-lg"
+                    style="font-family:'Outfit',sans-serif; color:var(--text); margin-left: -6px;">StudyPlanner</span>
+            </div>
+            <div class="hidden md:flex items-center gap-5">
+                <a href="#features" class="nav-link">Features</a>
+                <a href="#stats" class="nav-link">Stats</a>
+                <a href="#how" class="nav-link">How it Works</a>
+            </div>
+            <div class="flex items-center gap-2 md:gap-3">
+                <a href="/login" class="nav-link px-2 md:px-4 py-2 text-sm md:text-base">Login</a>
+                <a href="/signup"
+                    class="btn-primary text-xs md:text-sm px-3 py-2 md:px-5 md:py-2.5 whitespace-nowrap">Get Started
+                    →</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section
+        class="pt-24 md:pt-32 pb-16 px-6 min-h-[calc(100vh-64px)] md:min-h-screen flex items-center relative overflow-hidden">
+        <!-- Background shapes -->
+        <div class="float-shape bg-blue-500" style="width:500px;height:500px;top:-100px;right:-100px;"></div>
+        <div class="float-shape bg-purple-500" style="width:350px;height:350px;bottom:0;left:-50px;"></div>
+        <div class="float-shape bg-orange-400" style="width:200px;height:200px;top:50%;right:30%;"></div>
+
+        <div class="max-w-6xl mx-auto w-full relative z-10">
+            <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+                <!-- Left -->
+                <div class="slide-up text-center lg:text-left">
+                    <div class="section-tag mb-5">🚀 AI-Powered Study Planning</div>
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-gray-900 leading-tight mb-5 md:mb-6">
+                        Crack Exams with<br><span class="gradient-text">Smart Planning</span>
+                    </h1>
+                    <p class="text-lg md:text-xl text-gray-600 mb-8 leading-relaxed">
+                        Personalized learning paths, mock tests & progress tracking.<br>
+                        Study smarter, not harder — with AI by your side.
+                    </p>
+                    <div class="flex flex-col sm:flex-row justify-center lg:justify-start gap-4 mb-10 w-full sm:w-auto">
+                        <a href="/signup" class="btn-primary w-full sm:w-auto text-center">✨ Start Free Trial</a>
+                        <a href="#how" class="btn-outline w-full sm:w-auto text-center">▶ How it Works</a>
+                    </div>
+                    <!-- Trust badges -->
+                    <div
+                        class="flex flex-wrap justify-center lg:justify-start items-center gap-4 md:gap-6 text-xs md:text-sm text-gray-500">
+                        <div class="flex items-center gap-2 whitespace-nowrap"><span
+                                class="text-green-500 font-bold">✓</span> Free to
+                            start</div>
+                        <div class="flex items-center gap-2 whitespace-nowrap"><span
+                                class="text-green-500 font-bold">✓</span> No credit
+                            card</div>
+                        <div class="flex items-center gap-2 whitespace-nowrap"><span
+                                class="text-green-500 font-bold">✓</span> Works
+                            offline</div>
+                    </div>
+                </div>
+
+                <!-- Right - Illustration -->
+                <div class="hero-img-wrapper flex justify-center relative mt-10 lg:mt-0"
+                    style="animation:float 5s ease-in-out infinite;">
+                    <!-- Main illustration card -->
+                    <div class="relative w-full max-w-[320px] md:max-w-md">
+                        <!-- Rocket -->
+                        <div class="absolute -top-6 -right-2 md:-top-8 md:-right-4 text-5xl md:text-6xl z-20"
+                            style="animation:float 3s ease-in-out infinite;">
+                            🚀</div>
+                        <!-- Trophy -->
+                        <div class="absolute -bottom-3 -left-3 md:-bottom-4 md:-left-4 text-4xl md:text-5xl z-20"
+                            style="animation:float 4s ease-in-out infinite 1s;">🏆</div>
+                        <!-- Stars -->
+                        <div class="absolute top-4 left-0 text-2xl md:text-3xl z-20"
+                            style="animation:pulse 2s infinite;">⭐</div>
+
+                        <!-- Dashboard Preview Card -->
+                        <div class="bg-white rounded-2xl shadow-2xl p-6 relative z-10">
+                            <!-- Student illustration (SVG) -->
+                            <div class="flex items-center justify-center mb-4">
+                                <svg width="200" height="160" viewBox="0 0 200 160" fill="none">
+                                    <!-- Simple student desk illustration -->
+                                    <rect x="30" y="100" width="140" height="10" rx="4" fill="#E2E8F0" />
+                                    <rect x="20" y="108" width="20" height="40" rx="4" fill="#CBD5E1" />
+                                    <rect x="160" y="108" width="20" height="40" rx="4" fill="#CBD5E1" />
+                                    <!-- Monitor -->
+                                    <rect x="55" y="55" width="90" height="52" rx="8" fill="#1E293B" />
+                                    <rect x="60" y="60" width="80" height="40" rx="4" fill="#2563EB" />
+                                    <!-- Screen content -->
+                                    <rect x="65" y="65" width="50" height="4" rx="2" fill="white" opacity="0.8" />
+                                    <rect x="65" y="73" width="35" height="3" rx="1" fill="white" opacity="0.5" />
+                                    <rect x="65" y="79" width="45" height="3" rx="1" fill="#22C55E" />
+                                    <rect x="65" y="85" width="30" height="3" rx="1" fill="white" opacity="0.4" />
+                                    <!-- Monitor stand -->
+                                    <rect x="93" y="107" width="14" height="8" rx="2" fill="#475569" />
+                                    <rect x="85" y="114" width="30" height="4" rx="2" fill="#334155" />
+                                    <!-- Person -->
+                                    <circle cx="100" cy="28" r="16" fill="#FBBF24" />
+                                    <path d="M78 55 Q78 40 100 38 Q122 40 122 55" fill="#2563EB" />
+                                    <!-- Floating elements -->
+                                    <circle cx="160" cy="30" r="8" fill="#22C55E" opacity="0.7" />
+                                    <text x="155" y="34" fill="white" font-size="10">A+</text>
+                                    <circle cx="35" cy="60" r="6" fill="#F97316" opacity="0.7" />
+                                    <text x="30" y="64" fill="white" font-size="8">📈</text>
+                                </svg>
+                            </div>
+                            <!-- Stats in card -->
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="text-center p-2 bg-blue-50 rounded-xl">
+                                    <div class="text-xl font-black text-blue-600">98%</div>
+                                    <div class="text-xs text-gray-500">Pass Rate</div>
+                                </div>
+                                <div class="text-center p-2 bg-green-50 rounded-xl">
+                                    <div class="text-xl font-black text-green-600">4.9★</div>
+                                    <div class="text-xs text-gray-500">Rating</div>
+                                </div>
+                                <div class="text-center p-2 bg-purple-50 rounded-xl">
+                                    <div class="text-xl font-black text-purple-600">10K+</div>
+                                    <div class="text-xs text-gray-500">Students</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Floating labels -->
+                        <div class="absolute -left-6 md:-left-12 top-4 md:top-8 hero-card text-[11px] md:text-sm font-semibold text-gray-700 flex items-center gap-1.5 md:gap-2 px-3 py-2 md:px-4 shadow-xl z-30"
+                            style="animation:float 3.5s ease-in-out infinite 0.5s; white-space:nowrap;">
+                            <span>📊</span> Track Progress
+                        </div>
+                        <div class="absolute -right-4 md:-right-10 bottom-12 md:bottom-16 hero-card text-[11px] md:text-sm font-semibold text-gray-700 flex items-center gap-1.5 md:gap-2 px-3 py-2 md:px-4 shadow-xl z-30"
+                            style="animation:float 4s ease-in-out infinite 1.5s; white-space:nowrap;">
+                            <span>🧠</span> Mock Tests
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Partner Logos -->
+    <section class="py-12 bg-white border-y border-gray-100">
+        <div class="max-w-5xl mx-auto px-6 text-center">
+            <p class="text-gray-400 text-sm mb-8 font-medium">TRUSTED BY STUDENTS FROM</p>
+            <div class="flex flex-wrap justify-center items-center gap-10">
+                <div class="partner-logo text-gray-600">IIT Delhi</div>
+                <div class="partner-logo text-gray-600">AIIMS</div>
+                <div class="partner-logo text-gray-600">NIT Surathkal</div>
+                <div class="partner-logo text-gray-600">BITS Pilani</div>
+                <div class="partner-logo text-gray-600">DU</div>
+                <div class="partner-logo text-gray-600">IIM-A</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section id="stats" class="py-16 md:py-20 px-6 bg-white shrink">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center mb-10 md:mb-14">
+                <div class="section-tag mb-4">📊 By the Numbers</div>
+                <h2 class="text-3xl md:text-4xl font-black text-gray-900 leading-tight">Results that speak <br
+                        class="md:hidden">for themselves</h2>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
+                <div class="text-center card-3d bg-white border border-gray-100 rounded-2xl p-4 md:p-8">
+                    <div class="stat-number gradient-text text-3xl md:text-[42px]">10K+</div>
+                    <div class="text-gray-500 mt-1 md:mt-2 text-xs md:text-sm font-medium">Active Students</div>
+                </div>
+                <div class="text-center card-3d bg-white border border-gray-100 rounded-2xl p-4 md:p-8">
+                    <div class="stat-number text-3xl md:text-[42px]" style="color:#F97316;">98%</div>
+                    <div class="text-gray-500 mt-1 md:mt-2 text-xs md:text-sm font-medium">Pass Rate</div>
+                </div>
+                <div class="text-center card-3d bg-white border border-gray-100 rounded-2xl p-4 md:p-8">
+                    <div class="stat-number text-3xl md:text-[42px]" style="color:#8B5CF6;">500+</div>
+                    <div class="text-gray-500 mt-1 md:mt-2 text-xs md:text-sm font-medium">Study Hours Logged</div>
+                </div>
+                <div class="text-center card-3d bg-white border border-gray-100 rounded-2xl p-4 md:p-8">
+                    <div class="stat-number text-3xl md:text-[42px]" style="color:#22C55E;">4.9★</div>
+                    <div class="text-gray-500 mt-1 md:mt-2 text-xs md:text-sm font-medium">User Rating</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="py-20 px-6 bg-gray-50">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center mb-14">
+                <div class="section-tag mb-4">⚡ Features</div>
+                <h2 class="text-4xl font-black text-gray-900">Everything you need to<br><span class="gradient-text">ace
+                        your exams</span></h2>
+            </div>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {% set features = [
+                ('🧠', 'AI Study Plan', 'Smart scheduling based on your weak areas, exam date, and daily availability.',
+                '#EFF6FF'),
+                ('📅', 'Planner Calendar', 'Daily, weekly & monthly views with drag & drop task management.',
+                '#F5F3FF'),
+                ('🧪', 'Mock Tests & Quiz', 'Auto-generated MCQ quizzes with detailed performance analysis.',
+                '#ECFDF5'),
+                ('🔁', 'Spaced Repetition', 'Scientifically-proven revision scheduling at optimal intervals.',
+                '#FFF7ED'),
+                ('📊', 'Analytics Dashboard', 'Track study hours, subject performance, and completion trends.',
+                '#FEF9C3'),
+                ('🎮', 'Gamification', 'XP points, levels, streaks, and badges to keep you motivated.', '#FDF2F8'),
+                ('📝', 'Notes Generator', 'AI-generated short, long, revision notes, and formula sheets.', '#F0FDF4'),
+                ('👨‍👩‍👧', 'Parent Dashboard', 'Parents can track progress, view reports, and monitor activity.',
+                '#EFF6FF'),
+                ('⏱', 'Focus Timer', 'Pomodoro & custom timers with session logging and focus score.', '#F9FAFB'),
+                ] %}
+                {% for icon, title, desc, bg in features %}
+                <div class="card-3d rounded-2xl p-6 border border-gray-100" style="background:{{ bg }}">
+                    <div class="feature-icon mb-4" style="background:white;">{{ icon }}</div>
+                    <h3 class="font-bold text-gray-900 mb-2 text-lg" style="font-family:'Outfit',sans-serif;">{{ title
+                        }}
+                    </h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">{{ desc }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- How it Works -->
+    <section id="how" class="py-20 px-6 bg-white">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-14">
+                <div class="section-tag mb-4">🗺️ Journey</div>
+                <h2 class="text-4xl font-black text-gray-900">How it Works</h2>
+            </div>
+            <div class="grid md:grid-cols-3 gap-8">
+                {% set steps = [
+                ('1', '📝', 'Sign Up & Set Up', 'Create your account, add subjects, chapters, and set your exam date.'),
+                ('2', '🤖', 'Generate Smart Plan', 'Our AI creates a personalized study schedule based on your needs.'),
+                ('3', '🚀', 'Study & Track', 'Follow your plan, take quizzes, earn XP, and watch your progress soar!')
+                ] %}
+                {% for num, icon, title, desc in steps %}
+                <div class="text-center">
+                    <div
+                        class="w-16 h-16 rounded-2xl gradient-bg flex items-center justify-center text-3xl mx-auto mb-4 shadow-lg">
+                        {{ icon }}</div>
+                    <div class="text-xs font-bold text-blue-500 mb-2">STEP {{ num }}</div>
+                    <h3 class="font-bold text-gray-900 mb-2 text-lg" style="font-family:'Outfit',sans-serif;">{{ title
+                        }}
+                    </h3>
+                    <p class="text-gray-500 text-sm">{{ desc }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="py-16 md:py-20 px-4 md:px-6">
+        <div class="max-w-3xl mx-auto text-center">
+            <div class="gradient-bg rounded-[2rem] md:rounded-3xl p-8 md:p-12 relative overflow-hidden">
+                <div class="absolute top-0 right-0 opacity-20 hidden sm:block" style="font-size:120px; line-height:1;">
+                    🚀</div>
+                <h2 class="text-3xl md:text-4xl font-black text-white mb-3 md:mb-4">Ready to Crack Your Exam?</h2>
+                <p class="text-blue-100 mb-6 md:mb-8 text-base md:text-lg">Join 10,000+ students who study smarter with
+                    Smart Study Planner.
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center gap-3 md:gap-4 flex-wrap w-full">
+                    <a href="/signup"
+                        class="bg-white text-blue-600 font-bold px-6 py-3 md:px-8 md:py-3 rounded-xl hover:shadow-xl transition-all text-center"
+                        style="font-family:'Outfit',sans-serif;">Start Free — No Credit Card</a>
+                    <a href="/login"
+                        class="border-2 border-white text-white font-bold px-6 py-3 md:px-8 md:py-3 rounded-xl hover:bg-white hover:text-blue-600 transition-all text-center"
+                        style="font-family:'Outfit',sans-serif;">Login</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-[#0B1220] text-gray-400 py-16 px-6 border-t border-white/5">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
+
+            <!-- Column 1: Brand -->
+            <div class="md:col-span-1">
+                <div class="flex items-center gap-2 mb-4">
+                    <img src="/static/img/logo.png" alt="SmartStudy Logo" class="w-10 h-10 opacity-90 drop-shadow-sm">
+                    <span class="font-bold text-white text-xl"
+                        style="font-family:'Outfit',sans-serif; letter-spacing: -0.02em; margin-left: -6px;">StudyPlanner</span>
+                </div>
+                <p class="text-sm mb-6 leading-relaxed">
+                    Built for students, by students. A premium AI-powered platform to easily organize your chapters,
+                    manage your subjects, and track your progress to effortlessly crack your exams. 🎯
+                </p>
+                <div class="flex gap-4">
+                    <a href="#" class="text-gray-500 hover:text-white transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill-rule="evenodd"
+                                d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"
+                                clip-rule="evenodd"></path>
+                        </svg>
+                    </a>
+                    <a href="#" class="text-gray-500 hover:text-white transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.713v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84">
+                            </path>
+                        </svg>
+                    </a>
+                    <a href="#" class="text-gray-500 hover:text-white transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill-rule="evenodd"
+                                d="M12.315 2c2.43 0 2.784.013 3.808.06 1.064.049 1.791.218 2.427.465a4.902 4.902 0 011.772 1.153 4.902 4.902 0 011.153 1.772c.247.636.416 1.363.465 2.427.048 1.067.06 1.407.06 4.123v.08c0 2.643-.012 2.987-.06 4.043-.049 1.064-.218 1.791-.465 2.427a4.902 4.902 0 01-1.153 1.772 4.902 4.902 0 01-1.772 1.153c-.636.247-1.363.416-2.427.465-1.067.048-1.407.06-4.123.06h-.08c-2.643 0-2.987-.012-4.043-.06-1.064-.049-1.791-.218-2.427-.465a4.902 4.902 0 01-1.772-1.153 4.902 4.902 0 01-1.153-1.772c-.247-.636-.416-1.363-.465-2.427-.047-1.024-.06-1.379-.06-3.808v-.63c0-2.43.013-2.784.06-3.808.049-1.064.218-1.791.465-2.427a4.902 4.902 0 011.153-1.772A4.902 4.902 0 015.45 2.525c.636-.247 1.363-.416 2.427-.465C8.901 2.013 9.256 2 11.685 2h.63zm-.081 1.802h-.468c-2.456 0-2.784.011-3.807.058-.975.045-1.504.207-1.857.344-.467.182-.8.398-1.15.748-.35.35-.566.683-.748 1.15-.137.353-.3.882-.344 1.857-.047 1.023-.058 1.351-.058 3.807v.468c0 2.456.011 2.784.058 3.807.045.975.207 1.504.344 1.857.182.466.399.8.748 1.15.35.35.683.566 1.15.748.353.137.882.3 1.857.344 1.054.048 1.37.058 4.041.058h.08c2.597 0 2.917-.01 3.96-.058.976-.045 1.505-.207 1.858-.344.466-.182.8-.398 1.15-.748.35-.35.566-.683.748-1.15.137-.353.3-.882.344-1.857.048-1.055.058-1.37.058-4.041v-.08c0-2.597-.01-2.917-.058-3.96-.045-.976-.207-1.505-.344-1.858a3.097 3.097 0 00-.748-1.15 3.098 3.098 0 00-1.15-.748c-.353-.137-.882-.3-1.857-.344-1.023-.047-1.351-.058-3.807-.058zM12 6.865a5.135 5.135 0 110 10.27 5.135 5.135 0 010-10.27zm0 1.802a3.333 3.333 0 100 6.666 3.333 3.333 0 000-6.666zm5.338-3.205a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4z"
+                                clip-rule="evenodd"></path>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Column 2: Product -->
+            <div>
+                <h3 class="font-bold text-white mb-4" style="font-family:'Outfit',sans-serif;">Product</h3>
+                <ul class="space-y-3 text-sm">
+                    <li><a href="#features" class="hover:text-white transition-colors">Features</a></li>
+                    <li><a href="#stats" class="hover:text-white transition-colors">Statistics</a></li>
+                    <li><a href="#how" class="hover:text-white transition-colors">How it Works</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Pricing</a></li>
+                </ul>
+            </div>
+
+            <!-- Column 3: Resources -->
+            <div>
+                <h3 class="font-bold text-white mb-4" style="font-family:'Outfit',sans-serif;">Resources</h3>
+                <ul class="space-y-3 text-sm">
+                    <li><a href="#" class="hover:text-white transition-colors">Help Center</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Student Guides</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Blog</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Community Forum</a></li>
+                </ul>
+            </div>
+
+            <!-- Column 4: Company & Legal -->
+            <div>
+                <h3 class="font-bold text-white mb-4" style="font-family:'Outfit',sans-serif;">Company</h3>
+                <ul class="space-y-3 text-sm">
+                    <li><a href="#" class="hover:text-white transition-colors">About Us</a></li>
+                    <li><a href="/contact" class="hover:text-white transition-colors">Contact</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Privacy Policy</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Terms of Service</a></li>
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="max-w-6xl mx-auto mt-12 pt-8 border-t border-white/5 text-center text-xs text-gray-500">
+            <p>&copy; 2026 SmartStudy Planner. All rights reserved.</p>
+        </div>
+    </footer>
+
+
+</body>
+
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Study Planner{% endblock %}</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root,
+        [data-theme="light"] {
+            --bg: #F8FAFC;
+            --primary: #2563EB;
+            --dark-blue: #1E40AF;
+            --accent: #F97316;
+            --yellow: #FACC15;
+            --text: #0F172A;
+            --card: #FFFFFF;
+            /* Dash Light theme */
+            --dash-bg: #F0F4FF;
+            --dash-card: #FFFFFF;
+            --dash-primary: #4F46E5;
+            --dash-accent: #16A34A;
+            --dash-warning: #CA8A04;
+            --dash-danger: #DC2626;
+            --dash-text: #0F1724;
+        }
+
+        [data-theme="dark"] {
+            --bg: #0B1220;
+            --primary: #6366F1;
+            --dark-blue: #1E40AF;
+            --accent: #F97316;
+            --yellow: #FACC15;
+            --text: #F9FAFB;
+            --card: #111827;
+            /* Dash Dark theme */
+            --dash-bg: #0B1220;
+            --dash-card: #111827;
+            --dash-primary: #6366F1;
+            --dash-accent: #22C55E;
+            --dash-warning: #F59E0B;
+            --dash-danger: #EF4444;
+            --dash-text: #F9FAFB;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #2563EB, #7C3AED);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .glow {
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.3);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: #111827;
+            min-height: 100vh;
+            width: 260px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: #9CA3AF;
+            border-radius: 10px;
+            margin: 2px 8px;
+            transition: all 0.2s;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            background: rgba(99, 102, 241, 0.2);
+            color: #A5B4FC;
+        }
+
+        .sidebar-link.active {
+            border-left: 3px solid #6366F1;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0B1220;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 3px;
+        }
+
+        /* Animations */
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-10px)
+            }
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(99, 102, 241, 0.4)
+            }
+
+            50% {
+                box-shadow: 0 0 40px rgba(99, 102, 241, 0.8)
+            }
+        }
+
+        @keyframes slide-in {
+            from {
+                opacity: 0;
+                transform: translateX(-20px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0)
+            }
+        }
+
+        .float-anim {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .slide-in {
+            animation: slide-in 0.4s ease;
+        }
+
+        /* Progress bars */
+        .progress-bar {
+            height: 6px;
+            background: #1F2937;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #6366F1, #22C55E);
+            transition: width 1s ease;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-danger {
+            background: #EF4444;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-success {
+            background: #22C55E;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* Cards */
+        .dash-card {
+            background: #111827;
+            border: 1px solid #1F2937;
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        /* Input */
+        .dash-input {
+            background: var(--dash-card);
+            border: 1px solid #374151;
+            color: var(--dash-text);
+            padding: 10px 14px;
+            border-radius: 10px;
+            width: 100%;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            transition: border 0.2s;
+        }
+
+        .dash-input:focus {
+            border-color: var(--dash-primary);
+        }
+
+        .dash-label {
+            color: #9CA3AF;
+            font-size: 13px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-purple {
+            background: rgba(99, 102, 241, 0.2);
+            color: #A5B4FC;
+        }
+
+        .badge-green {
+            background: rgba(34, 197, 94, 0.2);
+            color: #86EFAC;
+        }
+
+        .badge-orange {
+            background: rgba(249, 115, 22, 0.2);
+            color: #FCA5A5;
+        }
+
+        .badge-yellow {
+            background: rgba(234, 179, 8, 0.2);
+            color: #FDE68A;
+        }
+
+        /* Notification dot */
+        .notif-dot {
+            width: 8px;
+            height: 8px;
+            background: #EF4444;
+            border-radius: 50%;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            animation: slide-in 0.3s ease;
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        // Theme persistence
+        const savedTheme = localStorage.getItem('ssp-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    {% block body %}{% endblock %}
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="toast">
+        {% for cat, msg in messages %}
+        <div class="mb-2 px-5 py-3 rounded-xl text-white font-medium text-sm shadow-lg
+        {% if cat=='error' %}bg-red-500{% elif cat=='success' %}bg-emerald-500{% else %}bg-indigo-500{% endif %}">
+            {{ msg }}
+        </div>
+        {% endfor %}
+    </div>
+    <script>setTimeout(() => { document.querySelector('.toast')?.remove() }, 4000);</script>
+    {% endif %}
+    {% endwith %}
+</body>
+
+</html>

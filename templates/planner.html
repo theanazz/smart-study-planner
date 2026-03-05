@@ -1,0 +1,194 @@
+{% extends "dashboard_base.html" %}
+{% set active_page = "planner" %}
+{% set student_level = student.level %}
+{% set streak_count = student.streak %}
+{% block title %}Planner{% endblock %}
+
+{% block content %}
+<div
+    style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h1 class="section-title" style="font-size:22px;">📅 Study Planner</h1>
+        <p class="section-sub">Manage your tasks and weekly schedule</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button onclick="openModal('addTaskModal')" class="btn btn-primary">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Add Task
+        </button>
+        <button onclick="openModal('planModal')" class="btn btn-outline">🤖 Generate AI Plan</button>
+    </div>
+</div>
+
+<div class="card" style="padding:20px;">
+    <h2 style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:16px;">Upcoming Tasks — Next 7
+        Days</h2>
+    {% if tasks %}
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+                <tr style="border-bottom:1px solid var(--card-border);">
+                    {% for h in ['Task','Subject','Date','Duration','Status','Actions'] %}
+                    <th
+                        style="text-align:left; padding:8px 12px; font-size:11px; font-weight:700; color:var(--text-muted); letter-spacing:0.06em; text-transform:uppercase;">
+                        {{ h }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in tasks %}
+                <tr style="border-bottom:1px solid var(--card-border); transition:background 0.15s;"
+                    onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">
+                    <td style="padding:10px 12px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div
+                                style="width:8px; height:8px; border-radius:50%; background:{{ task.color or 'var(--accent)' }};">
+                            </div>
+                            <span
+                                style="font-size:13px; font-weight:600; color:{% if task.is_completed %}var(--text-muted){% else %}var(--text-primary){% endif %}; {% if task.is_completed %}text-decoration:line-through;{% endif %}">{{
+                                task.title }}</span>
+                        </div>
+                    </td>
+                    <td style="padding:10px 12px; font-size:12px; color:var(--text-secondary);">{{ task.subject_name or
+                        '—' }}</td>
+                    <td style="padding:10px 12px; font-size:12px; color:var(--text-secondary);">{{ task.scheduled_date
+                        }}</td>
+                    <td style="padding:10px 12px; font-size:12px; color:var(--text-muted);">{{ task.duration_minutes }}m
+                    </td>
+                    <td style="padding:10px 12px;">
+                        <span class="badge {% if task.is_completed %}tag-green{% else %}tag-yellow{% endif %}">
+                            {% if task.is_completed %}<div style="display:inline-flex; align-items:center; gap:4px;">
+                                <svg width="14" height="14" fill="none" class="stroke-current" stroke-width="3"
+                                    stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                    <path d="M20 6L9 17l-5-5" />
+                                </svg> Done</div>{% else %}⏳ Pending{% endif %}
+                        </span>
+                    </td>
+                    <td style="padding:10px 12px;">
+                        <div style="display:flex; gap:6px;">
+                            {% if not task.is_completed %}
+                            <form method="POST" action="/task/complete/{{ task.id }}" style="display:inline;"
+                                onsubmit="handleTaskAction(event, this)">
+                                <button type="submit" class="btn btn-sm btn-green"
+                                    style="padding:6px; display:inline-flex; align-items:center; justify-content:center;"
+                                    title="Mark as Done">
+                                    <svg width="15" height="15" fill="none" class="stroke-current" stroke-width="3"
+                                        stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                        <path d="M20 6L9 17l-5-5" />
+                                    </svg>
+                                </button>
+                            </form>
+                            {% endif %}
+                            <form method="POST" action="/task/delete/{{ task.id }}" style="display:inline;"
+                                onsubmit="if(confirm('Delete task?')) { handleTaskAction(event, this); } else { return false; }">
+                                <button type="submit" class="btn btn-sm btn-red">✕</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📅</div>
+        <div style="font-size:13.5px; font-weight:500; color:var(--text-secondary);">No tasks scheduled yet.</div>
+        <button onclick="openModal('planModal')" class="btn btn-primary" style="margin-top:12px;">🤖 Generate AI Study
+            Plan</button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Task Modal -->
+<div id="addTaskModal" class="modal">
+    <div class="modal-box">
+        <h2 style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:18px;">➕ Add Task</h2>
+        <form method="POST" action="/task/add">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div style="grid-column:span 2;">
+                    <label class="label">Task Title</label>
+                    <input type="text" name="title" class="input" placeholder="Study Chapter 3..." required>
+                </div>
+                <div>
+                    <label class="label">Subject</label>
+                    <select name="subject_id" class="input">
+                        <option value="">General</option>
+                        {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="label">Task Type</label>
+                    <select name="task_type" class="input">
+                        <option value="study">📖 Study</option>
+                        <option value="practice">✏️ Practice</option>
+                        <option value="revision">🔁 Revision</option>
+                        <option value="quiz">🧪 Quiz</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="label">Date</label>
+                    <input type="date" name="scheduled_date" class="input" value="{{ today }}" required>
+                </div>
+                <div>
+                    <label class="label">Duration (min)</label>
+                    <input type="number" name="duration" class="input" value="60" min="15">
+                </div>
+                <div>
+                    <label class="label">Priority</label>
+                    <select name="priority" class="input">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:18px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Add Task</button>
+                <button type="button" onclick="closeModal('addTaskModal')" class="btn btn-outline"
+                    style="flex:1; justify-content:center;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Generate Plan Modal -->
+<div id="planModal" class="modal">
+    <div class="modal-box">
+        <h2 style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:18px;">🤖 Generate AI Study
+            Plan</h2>
+        <form method="POST" action="/generate-plan">
+            <div style="margin-bottom:14px;">
+                <label class="label">Exam Date</label>
+                <input type="date" name="exam_date" class="input" required>
+            </div>
+            <div style="margin-bottom:14px;">
+                <label class="label">Daily Available Hours</label>
+                <select name="daily_hours" class="input">
+                    {% for h in [2,3,4,5,6,8] %}<option value="{{ h }}" {% if h==4 %}selected{% endif %}>{{ h }}
+                        hours/day</option>{% endfor %}
+                </select>
+            </div>
+            <div style="margin-bottom:18px;">
+                <label class="label">Weak Subjects</label>
+                {% for s in subjects %}
+                <label
+                    style="display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; cursor:pointer;">
+                    <input type="checkbox" name="weak_subjects" value="{{ s.name }}"
+                        style="accent-color:var(--accent);">
+                    <span style="font-size:13px; color:var(--text-primary);">{{ s.name }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Generate</button>
+                <button type="button" onclick="closeModal('planModal')" class="btn btn-outline"
+                    style="flex:1; justify-content:center;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

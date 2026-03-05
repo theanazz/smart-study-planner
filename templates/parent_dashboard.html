@@ -1,0 +1,152 @@
+{% extends "dashboard_base.html" %}
+{% set active_page = "dashboard" %}
+{% set student_level = 1 %}
+{% set streak_count = 0 %}
+{% block title %}Parent Dashboard{% endblock %}
+
+{% block content %}
+{% if student %}
+<div
+    class="flex flex-col md:flex-row items-center md:items-start text-center md:text-left gap-4 mb-7 p-5 bg-[var(--card)] border border-[var(--card-border)] rounded-2xl">
+    <div
+        class="avatar w-16 h-16 md:w-[52px] md:h-[52px] text-2xl md:text-xl rounded-2xl md:rounded-xl shrink-0 mx-auto md:mx-0">
+        {{
+        student.name[0].upper() }}</div>
+    <div>
+        <h1 style="font-family:'Outfit',sans-serif; font-size:20px; font-weight:700; color:var(--text-primary);">{{
+            student.name }}</h1>
+        <div class="text-xs text-[var(--text-secondary)] mt-1 md:mt-0">{{ student.email }} · Level {{ student.level }}
+            Scholar · 🔥 {{ student.streak }} day streak</div>
+    </div>
+    <span class="md:ml-auto badge tag-green mt-2 md:mt-0">Active Student</span>
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(234,179,8,0.15);">⚡</div>
+        <div>
+            <div class="stat-label">Total XP</div>
+            <div class="stat-value">{{ student.xp }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(249,115,22,0.15);">🔥</div>
+        <div>
+            <div class="stat-label">Day Streak</div>
+            <div class="stat-value">{{ student.streak }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(168,85,247,0.15);">🎮</div>
+        <div>
+            <div class="stat-label">Level</div>
+            <div class="stat-value">{{ student.level }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(34,197,94,0.15); color:#22c55e;"><svg width="24" height="24"
+                fill="none" class="stroke-current" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                viewBox="0 0 24 24">
+                <path d="M20 6L9 17l-5-5" />
+            </svg></div>
+        <div>
+            <div class="stat-label">Tasks Today</div>
+            <div class="stat-value">{% if student_data.today_tasks %}{{
+                student_data.today_tasks|selectattr('is_completed')|list|length }}{% else %}0{% endif %}</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5">
+    <div class="card" style="padding:20px;">
+        <h2 style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:14px;">📋 Today's Tasks
+        </h2>
+        {% if student_data.today_tasks %}
+        <div style="display:flex; flex-direction:column; gap:7px;">
+            {% for task in student_data.today_tasks %}
+            <div
+                style="display:flex; align-items:center; gap:8px; padding:8px 10px; background:var(--bg3); border-radius:10px;">
+                <span style="display:flex;">
+                    {% if task.is_completed %}
+                    <div style="color:var(--green);">
+                        <svg width="18" height="18" fill="none" class="stroke-current" stroke-width="3"
+                            stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <path d="M20 6L9 17l-5-5" />
+                        </svg>
+                    </div>
+                    {% else %}
+                    ⏳
+                    {% endif %}
+                </span>
+                {% if task.is_completed %}
+                <span style="font-size:12.5px; color:var(--green); text-decoration:line-through;">{{ task.title
+                    }}</span>
+                {% else %}
+                <span style="font-size:12.5px; color:var(--text-primary);">{{ task.title }}</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}<div class="empty-state" style="padding:20px 0;">
+            <div class="empty-icon" style="font-size:22px;">📋</div>
+            <div style="font-size:12px; color:var(--text-muted);">No tasks today</div>
+        </div>{% endif %}
+    </div>
+
+    {% if student_data.analytics %}
+    <div class="card" style="padding:20px;">
+        <h2 style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:14px;">📈 Study Activity
+        </h2>
+        <div style="height:180px;"><canvas id="parentChart"></canvas></div>
+    </div>
+    {% endif %}
+</div>
+
+{% else %}
+<div
+    style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:80px 20px; text-align:center;">
+    <div
+        style="width:72px; height:72px; border-radius:20px; background:var(--card); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:32px; margin-bottom:16px;">
+        👨‍👩‍👧</div>
+    <h3 style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:8px;">No student linked</h3>
+    <p style="font-size:13.5px; color:var(--text-secondary); margin-bottom:20px;">Ask your child for their invite code
+        and update in settings.</p>
+    <a href="/settings" class="btn btn-primary">Go to Settings</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if student and student_data.analytics %}
+<script>
+    const ctx = document.getElementById('parentChart').getContext('2d');
+
+    // Parse Jinja arrays securely from strings to avoid IDE syntax errors
+    const chartLabels = JSON.parse('{{ student_data.analytics.study_hours_labels | tojson | safe }}');
+    const chartDataValues = JSON.parse('{{ student_data.analytics.study_hours_data | tojson | safe }}');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                data: chartDataValues,
+                backgroundColor: 'rgba(99,102,241,0.6)',
+                borderColor: '#6366f1',
+                borderWidth: 1.5,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#4d5e7a', font: { size: 10 } } },
+                y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#4d5e7a', font: { size: 10 } }, beginAtZero: true }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

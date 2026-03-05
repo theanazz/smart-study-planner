@@ -1,0 +1,63 @@
+{% extends "dashboard_base.html" %}
+{% set active_page = "resources" %}
+{% set student_level = student.level %}
+{% set streak_count = student.streak %}
+{% block title %}Resources{% endblock %}
+
+{% block content %}
+<div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div><h1 class="section-title" style="font-size:22px;">📂 Resources Vault</h1><p class="section-sub">Organize your study materials</p></div>
+    <button onclick="openModal('addModal')" class="btn btn-primary">+ Add Resource</button>
+</div>
+
+{% if resources %}
+<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:16px;">
+    {% for r in resources %}
+    <div class="card" style="padding:18px; transition:all 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="badge {% if r.resource_type=='pdf' %}tag-red{% elif r.resource_type=='link' %}tag-purple{% else %}tag-green{% endif %}">
+                {% if r.resource_type=='pdf' %}📄 PDF{% elif r.resource_type=='link' %}🔗 Link{% else %}📝 Note{% endif %}
+            </span>
+            <form method="POST" action="/resources/delete/{{ r.id }}" onsubmit="return confirm('Delete?')" style="display:inline;">
+                <button type="submit" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:16px; transition:color 0.15s;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text-muted)'">×</button>
+            </form>
+        </div>
+        <h3 style="font-size:14px; font-weight:700; color:var(--text-primary); margin-bottom:4px;">{{ r.title }}</h3>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">{{ r.subject_name or 'General' }} · {{ r.uploaded_at[:10] }}</div>
+        {% if r.description %}<p style="font-size:12px; color:var(--text-secondary); margin-bottom:8px;">{{ r.description }}</p>{% endif %}
+        {% if r.url %}<a href="{{ r.url }}" target="_blank" style="color:var(--accent); font-size:12.5px; font-weight:600; text-decoration:none;">Open Link →</a>{% endif %}
+        {% if r.filename %}<a href="/static/uploads/{{ r.filename }}" target="_blank" style="color:var(--red); font-size:12.5px; font-weight:600; text-decoration:none;">Open PDF →</a>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:80px 20px; text-align:center;">
+    <div style="width:72px; height:72px; border-radius:20px; background:var(--card); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; font-size:32px; margin-bottom:16px;">📂</div>
+    <h3 style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:8px;">Resources vault is empty</h3>
+    <button onclick="openModal('addModal')" class="btn btn-primary">Add First Resource</button>
+</div>
+{% endif %}
+
+<div id="addModal" class="modal">
+    <div class="modal-box">
+        <h2 style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:18px;">➕ Add Resource</h2>
+        <form method="POST" action="/resources/add" enctype="multipart/form-data">
+            <div style="margin-bottom:12px;"><label class="label">Title</label><input type="text" name="title" class="input" required></div>
+            <div style="margin-bottom:12px;">
+                <label class="label">Type</label>
+                <select name="resource_type" class="input" onchange="document.getElementById('url-in').style.display=this.value==='link'?'block':'none'; document.getElementById('file-in').style.display=this.value==='pdf'?'block':'none';">
+                    <option value="link">🔗 Link</option><option value="pdf">📄 PDF</option><option value="note">📝 Note</option>
+                </select>
+            </div>
+            <div id="url-in" style="margin-bottom:12px;"><label class="label">URL</label><input type="url" name="url" class="input" placeholder="https://..."></div>
+            <div id="file-in" style="margin-bottom:12px; display:none;"><label class="label">Upload PDF</label><input type="file" name="file" accept=".pdf" class="input"></div>
+            <div style="margin-bottom:12px;"><label class="label">Subject</label><select name="subject_id" class="input"><option value="">General</option>{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+            <div style="margin-bottom:18px;"><label class="label">Description</label><input type="text" name="description" class="input" placeholder="Brief description"></div>
+            <div style="display:flex; gap:10px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Add</button>
+                <button type="button" onclick="closeModal('addModal')" class="btn btn-outline" style="flex:1; justify-content:center;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
