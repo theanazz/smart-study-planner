@@ -7,6 +7,9 @@ import os
 import json
 from datetime import datetime, timedelta
 from functools import wraps
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from flask import (Flask, render_template, request, redirect, url_for,
                    session, flash, jsonify)

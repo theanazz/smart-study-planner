@@ -184,7 +184,8 @@ def generate_notes_content(topic, note_type, subject_name):
     """
     Generate study notes using the Google Gemini API.
     """
-    api_key = "AIzaSyBchjMy6HNw4tUDYmg-FH9Y2m8wYUHAqNU"
+    import os
+    api_key = os.environ.get("GEMINI_API_KEY", "")
     
     try:
         client = genai.Client(api_key=api_key)
@@ -363,7 +364,8 @@ def create_revision_tasks(student_id, chapter_id, completion_date):
 
 def generate_mcq_questions(subject_name, topic, num_questions=5):
     """Generate MCQ questions using Gemini API"""
-    api_key = "AIzaSyBchjMy6HNw4tUDYmg-FH9Y2m8wYUHAqNU"
+    import os
+    api_key = os.environ.get("GEMINI_API_KEY", "")
     
     try:
         client = genai.Client(api_key=api_key)
