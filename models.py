@@ -66,25 +66,32 @@ def get_db():
     turso_url = os.environ.get('TURSO_DB_URL')
     turso_token = os.environ.get('TURSO_AUTH_TOKEN')
     
+    # Aggressive sanitization
     if turso_token:
-        turso_token = turso_token.strip().strip('"').strip("'")
+        turso_token = str(turso_token).strip().strip('"').strip("'").strip()
     if turso_url:
-        turso_url = turso_url.strip().strip('"').strip("'")
-    
-    if turso_url and turso_token and libsql_client:
-        # Force HTTP instead of WebSockets (wss://) which crashes with 505 on Vercel Serverless
+        turso_url = str(turso_url).strip().strip('"').strip("'").strip()
+        # Force HTTPS for Vercel Serverless consistency
         if turso_url.startswith("libsql://"):
             turso_url = turso_url.replace("libsql://", "https://", 1)
-        
+        elif not turso_url.startswith("http"):
+            turso_url = f"https://{turso_url}"
+    
+    if turso_url and turso_token and libsql_client:
         # Connect via HTTP for Serverless Vercel
-        client = libsql_client.create_client_sync(url=turso_url, auth_token=turso_token)
-        return LibsqlProxyConnection(client)
-    else:
-        # Fallback to local SQLite
-        conn = sqlite3.connect(DATABASE)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON")
-        return conn
+        try:
+            client = libsql_client.create_client_sync(url=turso_url, auth_token=turso_token)
+            return LibsqlProxyConnection(client)
+        except Exception as e:
+            # Fallback to local if connection fails to avoid immediate crash
+            print(f"DATABASE CONNECTION ERROR: {e}")
+            pass
+            
+    # Fallback to local SQLite
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
 
 def init_db():
     conn = get_db()
