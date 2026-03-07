@@ -206,6 +206,15 @@ def init_db():
         attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (quiz_id) REFERENCES quizzes(id))''')
 
+    c.execute('''CREATE TABLE IF NOT EXISTS quiz_answers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        attempt_id INTEGER NOT NULL,
+        question_id INTEGER NOT NULL,
+        user_answer TEXT,
+        is_correct INTEGER,
+        FOREIGN KEY (attempt_id) REFERENCES quiz_attempts(id),
+        FOREIGN KEY (question_id) REFERENCES questions(id))''')
+
     c.execute('''CREATE TABLE IF NOT EXISTS notes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         student_id INTEGER NOT NULL,

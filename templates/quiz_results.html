@@ -1,0 +1,93 @@
+{% extends "dashboard_base.html" %}
+{% set active_page = "quiz" %}
+{% set student_level = student.level %}
+{% set streak_count = student.streak %}
+{% block title %}Quiz Results{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px; display:flex; align-items:center; justify-content:space-between;">
+    <div>
+        <h1 class="section-title" style="font-size:22px;">📊 Quiz Results</h1>
+        <p class="section-sub">{{ attempt.quiz_title }}</p>
+    </div>
+    <a href="{{ url_for('quiz') }}" class="btn btn-outline">Back to Quizzes</a>
+</div>
+
+<div class="card" style="padding:24px; margin-bottom:24px; text-align:center;">
+    <div style="font-size:14px; color:var(--text-secondary); margin-bottom:8px;">Your Score</div>
+    <div
+        style="font-family:'Outfit',sans-serif; font-size:48px; font-weight:800; color:var(--text-primary); line-height:1;">
+        {{ attempt.score }} <span style="font-size:20px; color:var(--text-muted); font-weight:600;">/ {{ attempt.total
+            }}</span>
+    </div>
+    <div style="margin:16px auto; max-width:300px;">
+        <div class="progress-bar" style="height:8px;">
+            <div class="progress-fill" style="width: {{ attempt.percentage }}%;"></div>
+        </div>
+    </div>
+    <div
+        style="font-size:14px; font-weight:700; color:{{ 'var(--green)' if attempt.percentage >= 70 else 'var(--orange)' if attempt.percentage >= 40 else 'var(--red)' }};">
+        {{ attempt.percentage }}% — {{ 'Excellent!' if attempt.percentage >= 90 else 'Good Job!' if attempt.percentage
+        >= 70 else 'Keep Practicing!' if attempt.percentage >= 40 else 'Need Improvement' }}
+    </div>
+</div>
+
+<h2 style="font-size:18px; font-weight:700; color:var(--text-primary); margin-bottom:16px;">Detailed Solutions</h2>
+
+<div style="display:flex; flex-direction:column; gap:20px;">
+    {% for q in questions %}
+    <div class="card"
+        style="padding:20px; border-left:4px solid {{ 'var(--green)' if q.is_correct else 'var(--red)' }};">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+            <div style="font-size:14px; font-weight:700; color:var(--text-primary); flex:1;">{{ loop.index }}. {{
+                q.question_text }}</div>
+            {% if q.is_correct %}
+            <span class="badge tag-green">Correct</span>
+            {% else %}
+            <span class="badge tag-red">Incorrect</span>
+            {% endif %}
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+            {% for letter, text in [('A', q.option_a), ('B', q.option_b), ('C', q.option_c), ('D', q.option_d)] %}
+            {% set is_user_choice = (q.user_answer == letter) %}
+            {% set is_correct_choice = (q.correct_answer == letter) %}
+
+            <div style="padding:10px 14px; border-radius:10px; font-size:13px; border:1px solid {{ 'var(--green)' if is_correct_choice else 'var(--red)' if is_user_choice and not q.is_correct else 'var(--card-border)' }}; 
+                            background: {{ 'rgba(34, 197, 94, 0.1)' if is_correct_choice else 'rgba(239, 68, 68, 0.1)' if is_user_choice and not q.is_correct else 'transparent' }};
+                            color: {{ 'var(--green)' if is_correct_choice else 'var(--red)' if is_user_choice and not q.is_correct else 'var(--text-secondary)' }};
+                            display:flex; align-items:center; gap:8px;">
+                <span style="font-weight:700;">{{ letter }}.</span> {{ text }}
+
+                {% if is_user_choice and q.is_correct %}
+                <svg style="margin-left:auto;" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3"
+                    viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                {% elif is_user_choice and not q.is_correct %}
+                <svg style="margin-left:auto;" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3"
+                    viewBox="0 0 24 24">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div style="padding:14px; border-radius:12px; background:var(--bg3); border:1px solid var(--card-border);">
+            <div
+                style="font-size:11px; font-weight:700; color:var(--accent); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">
+                💡 Solution & Explanation</div>
+            <div style="font-size:13px; color:var(--text-primary); line-height:1.5;">
+                {{ q.explanation }}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div style="margin-top:32px; text-align:center; padding-bottom:40px;">
+    <a href="{{ url_for('quiz') }}" class="btn btn-primary">Try Another Quiz</a>
+</div>
+{% endblock %}

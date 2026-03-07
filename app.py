@@ -543,10 +543,11 @@ def quiz():
     student = get_student_by_user_id(session['user_id'])
     db = get_db()
     quizzes = db.execute('''SELECT q.*, s.name as subject_name,
-        (SELECT COUNT(*) FROM quiz_attempts WHERE quiz_id=q.id AND student_id=?) as attempts
+        (SELECT COUNT(*) FROM quiz_attempts WHERE quiz_id=q.id AND student_id=?) as attempts,
+        (SELECT id FROM quiz_attempts WHERE quiz_id=q.id AND student_id=? ORDER BY attempted_at DESC LIMIT 1) as latest_attempt_id
         FROM quizzes q LEFT JOIN subjects s ON q.subject_id=s.id
         WHERE q.student_id=? ORDER BY q.created_at DESC''',
-        (student['id'], student['id'])).fetchall()
+        (student['id'], student['id'], student['id'])).fetchall()
     subjects = db.execute('SELECT * FROM subjects WHERE student_id=?', (student['id'],)).fetchall()
     db.close()
     return render_template('quiz.html', quizzes=quizzes, subjects=subjects, student=student)
@@ -608,21 +609,72 @@ def submit_quiz(quiz_id):
 
     score = 0
     total = len(questions)
+    user_answers = {}
     for q in questions:
         answer = request.form.get(f'q_{q["id"]}', '')
+        user_answers[q['id']] = answer
         if answer.upper() == q['correct_answer'].upper():
             score += 1
 
     percentage = round(score / max(total, 1) * 100, 1)
-    db.execute('INSERT INTO quiz_attempts (quiz_id, student_id, score, total, percentage) VALUES (?,?,?,?,?)',
+    
+    # Store the attempt
+    cursor = db.execute('INSERT INTO quiz_attempts (quiz_id, student_id, score, total, percentage) VALUES (?,?,?,?,?)',
                (quiz_id, student['id'], score, total, percentage))
+    
+    # Get the ID of the attempt we just inserted. 
+    # LibsqlProxyConnection doesn't have lastrowid on the connection itself, 
+    # but our proxy execute should return a cursor if it's local sqlite, 
+    # or we might need another way for Turso.
+    
+    # For now, let's get the latest attempt ID for this user/quiz
+    attempt = db.execute('SELECT id FROM quiz_attempts WHERE student_id=? AND quiz_id=? ORDER BY attempted_at DESC LIMIT 1',
+                         (student['id'], quiz_id)).fetchone()
+    attempt_id = attempt['id']
+
+    # Store individual answers
+    for q_id, ans in user_answers.items():
+        is_correct = 1 if ans.upper() == [q['correct_answer'] for q in questions if q['id'] == q_id][0].upper() else 0
+        db.execute('INSERT INTO quiz_answers (attempt_id, question_id, user_answer, is_correct) VALUES (?,?,?,?)',
+                   (attempt_id, q_id, ans, is_correct))
+
     db.commit()
 
     xp = int(percentage / 10) * 5
     award_xp(student['id'], xp, f'Completed quiz with {percentage}%')
     db.close()
-    flash(f'Quiz completed! Score: {score}/{total} ({percentage}%)', 'success')
-    return redirect(url_for('quiz'))
+    flash(f'Quiz completed! Score: {score}/{total}', 'success')
+    return redirect(url_for('quiz_results', attempt_id=attempt_id))
+
+@app.route('/quiz/results/<int:attempt_id>')
+@student_required
+def quiz_results(attempt_id):
+    student = get_student_by_user_id(session['user_id'])
+    db = get_db()
+    
+    # Verify the attempt exists and belongs to the student
+    attempt = db.execute('''SELECT qa.*, q.title as quiz_title, q.subject_id 
+                         FROM quiz_attempts qa 
+                         JOIN quizzes q ON qa.quiz_id = q.id 
+                         WHERE qa.id = ? AND qa.student_id = ?''', 
+                         (attempt_id, student['id'])).fetchone()
+    
+    if not attempt:
+        db.close()
+        flash('Result not found.', 'error')
+        return redirect(url_for('quiz'))
+
+    # Get questions joined with the user's answers for this specific attempt
+    questions_and_answers = db.execute('''
+        SELECT q.*, an.user_answer, an.is_correct
+        FROM questions q
+        LEFT JOIN quiz_answers an ON q.id = an.question_id
+        WHERE q.quiz_id = ? AND an.attempt_id = ?
+    ''', (attempt['quiz_id'], attempt_id)).fetchall()
+    
+    db.close()
+    return render_template('quiz_results.html', attempt=attempt, 
+                           questions=questions_and_answers, student=student)
 
 
 # ─── Analytics ────────────────────────────────────────────────────────────────
