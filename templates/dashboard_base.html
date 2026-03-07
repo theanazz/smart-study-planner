@@ -1030,23 +1030,12 @@
         <!-- Profile at Bottom -->
         <div class="sidebar-profile">
             <a href="/settings" class="profile-card" style="text-decoration:none;">
-                {% if profile_photo %}
-                <img src="{{ profile_photo }}" alt="Profile"
-                    style="width:36px; height:36px; border-radius:10px; object-fit:cover; border:1px solid var(--card-border);">
-                {% else %}
                 <div class="avatar">{{ session.name[0].upper() if session.name else 'U' }}</div>
-                {% endif %}
-                <div style="min-width:0;">
+                <div style="flex:1; min-width:0;">
                     <div
-                        style="font-size:13px; font-weight:600; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                        {{ session.name }}
-                    </div>
-                    <div style="font-size:11px; color:var(--text-secondary); margin-top:1px;">
-                        {% if session.role == 'student' %}
-                        Lvl {{ student_level if student_level else 1 }} Student
-                        {% else %}
-                        Parent Account
-                        {% endif %}
+                        style="font-size:13px; font-weight:700; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                        {{ session.name }}</div>
+                    <div style="font-size:10px; color:var(--text-muted); text-transform:capitalize;">{{ session.role }}
                     </div>
                 </div>
             </a>
