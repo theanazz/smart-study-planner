@@ -5,9 +5,12 @@ A premium SaaS-style study management platform
 
 import os
 import json
+import io
+import base64
 from datetime import datetime, timedelta
 from functools import wraps
 from dotenv import load_dotenv
+from PIL import Image
 
 load_dotenv()
 
@@ -936,18 +939,32 @@ def settings():
             db.execute('UPDATE users SET password=? WHERE id=?',
                        (generate_password_hash(new_pass), session['user_id']))
 
-        # Handle profile photo upload
+        # Handle profile photo upload with Base64 storage for Vercel compatibility
         photo = request.files.get('profile_photo')
         if photo and photo.filename != '':
-            filename = secure_filename(f"user_{session['user_id']}_{photo.filename}")
-            upload_dir = os.path.join(app.root_path, 'static', 'profile_pics')
-            os.makedirs(upload_dir, exist_ok=True)
-            photo_path = os.path.join(upload_dir, filename)
-            photo.save(photo_path)
-            
-            # Save the relative path to db
-            db.execute('UPDATE users SET profile_photo=? WHERE id=?', (f"/static/profile_pics/{filename}", session['user_id']))
-            session['profile_photo'] = f"/static/profile_pics/{filename}"
+            try:
+                # Read image and open with Pillow
+                img = Image.open(photo.stream)
+                
+                # Convert to RGB if necessary (e.g. for RGBA/PNG with transparency)
+                if img.mode in ("RGBA", "P"):
+                    img = img.convert("RGB")
+                
+                # Resize image (max 400x400)
+                img.thumbnail((400, 400), Image.Resampling.LANCZOS)
+                
+                # Save to bytes buffer
+                buffer = io.BytesIO()
+                img.save(buffer, format="JPEG", quality=85)
+                img_str = base64.b64encode(buffer.getvalue()).decode()
+                data_uri = f"data:image/jpeg;base64,{img_str}"
+                
+                # Save the Base64 data URI to db
+                db.execute('UPDATE users SET profile_photo=? WHERE id=?', (data_uri, session['user_id']))
+                session['profile_photo'] = data_uri
+            except Exception as e:
+                print(f"Error processing profile photo: {e}")
+                flash('Error processing photo. Please try a different image.', 'error')
 
         db.commit()
         flash('Settings saved!', 'success')
