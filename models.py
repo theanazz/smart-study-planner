@@ -3,12 +3,36 @@ Database models and schema for Smart Study Planner
 """
 import os
 import sqlite3
+import urllib.parse
+try:
+    import libsql_experimental as libsql
+except ImportError:
+    libsql = None
 
-# Define the database path. On Render, we'll set DATABASE_PATH to a persistent disk path (e.g., /data/database.db)
+# Define the local database fallback
 DATABASE = os.environ.get('DATABASE_PATH', 'database.db')
 
 def get_db():
-    conn = sqlite3.connect(DATABASE)
+    turso_url = os.environ.get('TURSO_DB_URL')
+    turso_token = os.environ.get('TURSO_AUTH_TOKEN')
+    
+    if turso_url and turso_token and libsql:
+        # Format the URL properly for libsql
+        if turso_url.startswith("libsql://"):
+            parsed_url = urllib.parse.urlparse(turso_url)
+            auth_url = f"libsql://{parsed_url.netloc}?authToken={turso_token}"
+        elif turso_url.startswith("https://"):
+            parsed_url = urllib.parse.urlparse(turso_url)
+            auth_url = f"https://{parsed_url.netloc}?authToken={turso_token}"
+        else:
+            auth_url = turso_url
+            
+        conn = libsql.connect("database.db", sync_url=auth_url, auth_token=turso_token)
+        conn.sync()
+    else:
+        # Fallback to local SQLite
+        conn = sqlite3.connect(DATABASE)
+        
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
