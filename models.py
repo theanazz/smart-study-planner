@@ -25,7 +25,7 @@ class LibsqlProxyConnection:
             rs = self.client.execute(query, list(params))
             return LibsqlProxyCursor(rs.rows, rs.columns)
         except Exception as e:
-            # simple logging or pass depending on your needs
+            print(f"LIBSQL EXECUTE ERROR: {str(e)} | QUERY: {query}")
             raise e
 
     def executemany(self, query, param_seq):
@@ -70,7 +70,7 @@ def get_db():
     if turso_token:
         turso_token = str(turso_token).strip().strip('"').strip("'").strip()
     if turso_url:
-        turso_url = str(turso_url).strip().strip('"').strip("'").strip()
+        turso_url = str(turso_url).strip().strip('"').strip("'").strip().rstrip('/')
         # Force HTTPS for Vercel Serverless consistency
         if turso_url.startswith("libsql://"):
             turso_url = turso_url.replace("libsql://", "https://", 1)
@@ -78,13 +78,11 @@ def get_db():
             turso_url = f"https://{turso_url}"
     
     if turso_url and turso_token and libsql_client:
-        # Connect via HTTP for Serverless Vercel
         try:
             client = libsql_client.create_client_sync(url=turso_url, auth_token=turso_token)
             return LibsqlProxyConnection(client)
         except Exception as e:
-            # Fallback to local if connection fails to avoid immediate crash
-            print(f"DATABASE CONNECTION ERROR: {e}")
+            print(f"FAILED TO CREATE LIBSQL CLIENT: {str(e)}")
             pass
             
     # Fallback to local SQLite
