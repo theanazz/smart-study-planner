@@ -82,10 +82,12 @@ def get_db():
             client = libsql_client.create_client_sync(url=turso_url, auth_token=turso_token)
             return LibsqlProxyConnection(client)
         except Exception as e:
-            print(f"FAILED TO CREATE LIBSQL CLIENT: {str(e)}")
-            pass
+            # DO NOT fallback quietly. Raise the error so the user knows Turso failed!
+            print(f"CRITICAL ERROR: Failed to connect to Turso at {turso_url}")
+            print(f"ERROR DETAILS: {str(e)}")
+            raise e
             
-    # Fallback to local SQLite
+    # Fallback to local SQLite only if Turso is NOT configured
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
