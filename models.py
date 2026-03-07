@@ -18,6 +18,9 @@ class LibsqlProxyConnection:
         self.client = client
         self.row_factory = sqlite3.Row
 
+    def cursor(self):
+        return self
+
     def execute(self, query, params=()):
         # Convert sqlite3 ? placeholders to libsql ? placeholders (which are the same)
         # But libsql_client expects params as a list/tuple
