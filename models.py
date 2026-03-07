@@ -67,6 +67,10 @@ def get_db():
     turso_token = os.environ.get('TURSO_AUTH_TOKEN')
     
     if turso_url and turso_token and libsql_client:
+        # Force HTTP instead of WebSockets (wss://) which crashes with 505 on Vercel Serverless
+        if turso_url.startswith("libsql://"):
+            turso_url = turso_url.replace("libsql://", "https://", 1)
+        
         # Connect via HTTP for Serverless Vercel
         client = libsql_client.create_client_sync(url=turso_url, auth_token=turso_token)
         return LibsqlProxyConnection(client)
