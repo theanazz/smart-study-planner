@@ -5,37 +5,77 @@ import os
 import sqlite3
 import urllib.parse
 try:
-    import libsql_experimental as libsql
+    import libsql_client
 except ImportError:
-    libsql = None
+    libsql_client = None
 
 # Define the local database fallback
 DATABASE = os.environ.get('DATABASE_PATH', 'database.db')
+
+class LibsqlProxyConnection:
+    """A minimal proxy to make libsql_client act like sqlite3 for this app."""
+    def __init__(self, client):
+        self.client = client
+        self.row_factory = sqlite3.Row
+
+    def execute(self, query, params=()):
+        # Convert sqlite3 ? placeholders to libsql ? placeholders (which are the same)
+        # But libsql_client expects params as a list/tuple
+        try:
+            rs = self.client.execute(query, list(params))
+            return LibsqlProxyCursor(rs.rows, rs.columns)
+        except Exception as e:
+            # simple logging or pass depending on your needs
+            raise e
+
+    def executemany(self, query, param_seq):
+        batch = []
+        for params in param_seq:
+            batch.append(libsql_client.Statement(query, list(params)))
+        self.client.batch(batch)
+
+    def commit(self):
+        # Libsql client execute() is auto-committing over HTTP
+        pass
+        
+    def close(self):
+        self.client.close()
+
+class LibsqlProxyCursor:
+    def __init__(self, rows, columns):
+        # Convert Libsql rows to dictionary-like objects that support string indices
+        self.results = []
+        for r in rows:
+            row_dict = {}
+            for i, col_name in enumerate(columns):
+                row_dict[col_name] = r[i]
+            self.results.append(row_dict)
+        self.idx = 0
+        
+    def fetchone(self):
+        if self.results and self.idx < len(self.results):
+            res = self.results[self.idx]
+            self.idx += 1
+            return res
+        return None
+        
+    def fetchall(self):
+        return self.results
 
 def get_db():
     turso_url = os.environ.get('TURSO_DB_URL')
     turso_token = os.environ.get('TURSO_AUTH_TOKEN')
     
-    if turso_url and turso_token and libsql:
-        # Format the URL properly for libsql
-        if turso_url.startswith("libsql://"):
-            parsed_url = urllib.parse.urlparse(turso_url)
-            auth_url = f"libsql://{parsed_url.netloc}?authToken={turso_token}"
-        elif turso_url.startswith("https://"):
-            parsed_url = urllib.parse.urlparse(turso_url)
-            auth_url = f"https://{parsed_url.netloc}?authToken={turso_token}"
-        else:
-            auth_url = turso_url
-            
-        conn = libsql.connect("database.db", sync_url=auth_url, auth_token=turso_token)
-        conn.sync()
+    if turso_url and turso_token and libsql_client:
+        # Connect via HTTP for Serverless Vercel
+        client = libsql_client.create_client_sync(url=turso_url, auth_token=turso_token)
+        return LibsqlProxyConnection(client)
     else:
         # Fallback to local SQLite
         conn = sqlite3.connect(DATABASE)
-        
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
 
 def init_db():
     conn = get_db()
