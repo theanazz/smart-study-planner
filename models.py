@@ -1,9 +1,11 @@
 """
 Database models and schema for Smart Study Planner
 """
+import os
 import sqlite3
 
-DATABASE = 'database.db'
+# Define the database path. On Render, we'll set DATABASE_PATH to a persistent disk path (e.g., /data/database.db)
+DATABASE = os.environ.get('DATABASE_PATH', 'database.db')
 
 def get_db():
     conn = sqlite3.connect(DATABASE)
