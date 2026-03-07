@@ -23,7 +23,7 @@ from utils import (generate_invite_code, get_student_by_user_id, award_xp,
                    create_revision_tasks, generate_mcq_questions)
 
 app = Flask(__name__)
-app.secret_key = 'smart-study-planner-secret-2024'
+app.secret_key = os.environ.get('SECRET_KEY', 'default-dev-secret-key')
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB
 
