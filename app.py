@@ -26,6 +26,17 @@ from utils import (generate_invite_code, get_student_by_user_id, award_xp,
                    create_revision_tasks, generate_mcq_questions)
 
 app = Flask(__name__)
+@app.context_processor
+def inject_user_data():
+    profile_photo = None
+    if 'user_id' in session:
+        db = get_db()
+        user = db.execute('SELECT profile_photo FROM users WHERE id=?', (session['user_id'],)).fetchone()
+        if user:
+            profile_photo = user['profile_photo']
+        db.close()
+    return dict(profile_photo=profile_photo)
+
 app.secret_key = os.environ.get('SECRET_KEY', 'default-dev-secret-key')
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB
@@ -146,7 +157,6 @@ def login():
             session['name'] = user['name']
             session['email'] = user['email']
             session['role'] = user['role']
-            session['profile_photo'] = user['profile_photo']
             flash(f'Welcome back, {user["name"]}!', 'success')
             return redirect(url_for('dashboard'))
         else:
@@ -1013,7 +1023,7 @@ def settings():
                 
                 # Save the Base64 data URI to db
                 db.execute('UPDATE users SET profile_photo=? WHERE id=?', (data_uri, session['user_id']))
-                session['profile_photo'] = data_uri
+                # Note: No longer storing in session to keep cookie size small
             except Exception as e:
                 print(f"Error processing profile photo: {e}")
                 flash('Error processing photo. Please try a different image.', 'error')

@@ -1030,8 +1030,8 @@
         <!-- Profile at Bottom -->
         <div class="sidebar-profile">
             <a href="/settings" class="profile-card" style="text-decoration:none;">
-                {% if session.profile_photo %}
-                <img src="{{ session.profile_photo }}" alt="Profile"
+                {% if profile_photo %}
+                <img src="{{ profile_photo }}" alt="Profile"
                     style="width:36px; height:36px; border-radius:10px; object-fit:cover; border:1px solid var(--card-border);">
                 {% else %}
                 <div class="avatar">{{ session.name[0].upper() if session.name else 'U' }}</div>
