@@ -66,6 +66,9 @@ def get_db():
     turso_url = os.environ.get('TURSO_DB_URL')
     turso_token = os.environ.get('TURSO_AUTH_TOKEN')
     
+    if turso_token:
+        turso_token = turso_token.strip()
+    
     if turso_url and turso_token and libsql_client:
         # Force HTTP instead of WebSockets (wss://) which crashes with 505 on Vercel Serverless
         if turso_url.startswith("libsql://"):
